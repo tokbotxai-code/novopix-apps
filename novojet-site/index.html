@@ -145,9 +145,12 @@ function reset(full){
  for(let y=0;y<=H;y+=RH){const r=rowAt(y);if(r){r.l=Math.min(r.l,52);r.r=Math.max(r.r,188);r.i=null;r.b=0}}
  inv=full?60:150;
 }
+let world=[];const LB='https://novopix.uk/leaderboard.php';
+function lbLoad(){try{fetch(LB+'?game=novojet&limit=5').then(r=>r.json()).then(j=>{if(j&&j.ok)world=j.top||[]}).catch(()=>{})}catch(e){}}
+function lbSend(sc){try{let n=lsGet('novojet-name');if(n==='-')return;if(!n){n=(prompt('Name for the world top (2-12 letters or numbers):','')||'').trim().slice(0,12);if(!/^[A-Za-z0-9 _-]{2,12}$/.test(n)){lsSet('novojet-name','-');return}lsSet('novojet-name',n)}fetch(LB,{method:'POST',body:new URLSearchParams({game:'novojet',name:n,score:sc})}).then(r=>r.json()).then(j=>{if(j&&j.ok&&j.top)world=j.top}).catch(()=>{})}catch(e){}}
 function saveScore(){
  newIdx=-1;
- if(score>0){const e={s:score,l:lvl};tops.push(e);tops.sort((a,b)=>b.s-a.s);newIdx=tops.indexOf(e);tops=tops.slice(0,5);if(newIdx>=5)newIdx=-1;hi=tops[0].s;lsSet('aquaforce-top',JSON.stringify(tops))}
+ if(score>0){lbSend(score);const e={s:score,l:lvl};tops.push(e);tops.sort((a,b)=>b.s-a.s);newIdx=tops.indexOf(e);tops=tops.slice(0,5);if(newIdx>=5)newIdx=-1;hi=tops[0].s;lsSet('aquaforce-top',JSON.stringify(tops))}
 }
 function boom(x,y,n,c){for(let i=0;i<n;i++)parts.push({x,y,vx:R(-2,2),vy:R(-2,2),l:R(12,26),c:c||[C.y,C.lr,C.w][i%3]})}
 function die(){
@@ -223,9 +226,10 @@ function titleBox(){
  g.fillStyle=band(38,66,LOGO);g.fillText('NOVO',W/2,62);g.fillText('JET',W/2,94);
  g.font='8px "Press Start 2P",monospace';g.fillStyle='#a5a0e0';
  g.fillText(state==='over'?'GAME OVER  '+score:'Destroy bridges. Refuel.',W/2,116);
- g.fillStyle=C.y;g.fillText('BEST SCORES',W/2,134);
- if(!tops.length){g.fillStyle='#a5a0e0';g.fillText('NO SCORES YET',W/2,152)}
- tops.forEach((e,i)=>{g.fillStyle=(state==='over'&&i===newIdx&&tick%30<20)?C.w:(i===0?C.y:'#a5a0e0');g.fillText((i+1)+'. '+String(e.s).padStart(6,'0')+'  S'+e.l,W/2,152+i*13)});
+ g.fillStyle=C.y;g.fillText(world.length?'WORLD TOP':'BEST SCORES',W/2,134);
+ if(world.length){const me=(lsGet('novojet-name')||'').toLowerCase();world.slice(0,5).forEach((e,i)=>{g.fillStyle=(String(e.name).toLowerCase()===me&&tick%30<20)?C.w:(i===0?C.y:'#a5a0e0');g.fillText((i+1)+'. '+String(e.name).toUpperCase().slice(0,12)+' '+e.score,W/2,152+i*13)})}
+ else{if(!tops.length){g.fillStyle='#a5a0e0';g.fillText('NO SCORES YET',W/2,152)}
+ tops.forEach((e,i)=>{g.fillStyle=(state==='over'&&i===newIdx&&tick%30<20)?C.w:(i===0?C.y:'#a5a0e0');g.fillText((i+1)+'. '+String(e.s).padStart(6,'0')+'  S'+e.l,W/2,152+i*13)});}
  if(tick%50<32){g.fillStyle=C.w;g.fillText('TAP TO START',W/2,218)}
  g.fillStyle=C.lb;g.fillText('(C) NOVOPIX STUDIO',W/2,230);
 }
@@ -318,7 +322,7 @@ addEventListener('blur',()=>{keys={};steer=0});
 addEventListener('contextmenu',e=>e.preventDefault());
 try{document.fonts.load('8px "Press Start 2P"')}catch(e){}
 setMute(muted);setCRT(crt);
-state='title';tick=0;layout(true);reset(true);loop();
+state='title';tick=0;lbLoad();layout(true);reset(true);loop();
 let lt=0;addEventListener('resize',()=>{clearTimeout(lt);lt=setTimeout(()=>layout(false),120)});addEventListener('orientationchange',()=>setTimeout(()=>layout(false),250));
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
