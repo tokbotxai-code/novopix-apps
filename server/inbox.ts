@@ -128,25 +128,49 @@ export function saveGeminiKeys(k: { chat?: string; mail?: string }): { chat: boo
 }
 function officePass() { return decryptSecret(load().settings.passEnc); }
 export function officeConfigured(): boolean { const s = load().settings; return !!(s.user && officePass()); }
-function officeTransport() {
+function transportFor(host: string, port: number) {
   const s = load().settings;
   return nodemailer.createTransport({
-    host: process.env.INBOX_SMTP_HOST || s.smtpHost, port: Number(process.env.INBOX_SMTP_PORT) || s.smtpPort,
-    secure: process.env.INBOX_SMTP_SECURE ? process.env.INBOX_SMTP_SECURE === "true" : s.smtpPort === 465,
-    auth: { user: s.user, pass: officePass() }, connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 20000,
+    host, port, secure: process.env.INBOX_SMTP_SECURE ? process.env.INBOX_SMTP_SECURE === "true" : port === 465,
+    auth: { user: s.user, pass: officePass() }, connectionTimeout: 12000, greetingTimeout: 12000, socketTimeout: 20000,
   });
+}
+// Same mail server as the contact@ account first (known to work from the VPS), then the usual Spacemail endpoints.
+function smtpCandidates(): { host: string; port: number }[] {
+  const s = load().settings;
+  if (process.env.INBOX_SMTP_HOST) return [{ host: process.env.INBOX_SMTP_HOST, port: Number(process.env.INBOX_SMTP_PORT) || s.smtpPort }];
+  const list: { host: string; port: number }[] = [];
+  if (process.env.SMTP_HOST) list.push({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT) || 587 });
+  list.push({ host: s.smtpHost, port: s.smtpPort }, { host: "mail.spacemail.com", port: 465 }, { host: "smtp.spacemail.com", port: 587 }, { host: "mail.spacemail.com", port: 587 });
+  return list.filter((c, i) => list.findIndex((x) => x.host === c.host && x.port === c.port) === i);
+}
+// Connection and login check only (no mail is sent): which server/port works for office@.
+export async function verifyOfficeSmtp(): Promise<{ host: string; port: number; ok: boolean; error?: string }[]> {
+  const out: { host: string; port: number; ok: boolean; error?: string }[] = [];
+  for (const c of smtpCandidates()) {
+    try { await transportFor(c.host, c.port).verify(); out.push({ ...c, ok: true }); }
+    catch (e: any) { out.push({ ...c, ok: false, error: String(e?.message || e).slice(0, 100) }); }
+  }
+  return out;
 }
 export async function sendAsOffice(m: { to: string; subject: string; text: string; inReplyTo?: string; references?: string }): Promise<{ ok: true; messageId: string } | { ok: false; error: string }> {
   if (!officeConfigured()) return { ok: false, error: "not_configured" };
-  try {
-    const info = await officeTransport().sendMail({
-      from: `NovoPix <${load().settings.user}>`, to: m.to, subject: m.subject, text: m.text, replyTo: load().settings.user,
-      inReplyTo: m.inReplyTo, references: m.references,
-    });
-    return { ok: true, messageId: String(info.messageId || "") };
-  } catch (e: any) {
-    return { ok: false, error: String(e?.message || e).slice(0, 300) };
+  let lastErr = "";
+  for (const c of smtpCandidates()) {
+    try {
+      const info = await transportFor(c.host, c.port).sendMail({
+        from: `NovoPix <${load().settings.user}>`, to: m.to, subject: m.subject, text: m.text, replyTo: load().settings.user,
+        inReplyTo: m.inReplyTo, references: m.references,
+      });
+      const st = load().settings;
+      if (st.smtpHost !== c.host || st.smtpPort !== c.port) { st.smtpHost = c.host; st.smtpPort = c.port; save(); } // remember what works
+      return { ok: true, messageId: String(info.messageId || "") };
+    } catch (e: any) {
+      lastErr = `${c.host}:${c.port} ${String(e?.message || e).slice(0, 120)}`;
+      if (/Invalid login|535|auth/i.test(String(e?.message || e))) return { ok: false, error: lastErr }; // wrong password: other hosts will not help
+    }
   }
+  return { ok: false, error: lastErr.slice(0, 300) };
 }
 
 // --- szkic od AI ---
