@@ -104,3 +104,10 @@ test("inbox: draft falls back to the server Gemini key when no own key is saved"
   assert.match(called, /generateContent/);
   g.close();
 });
+
+test("templateDraft gives a neutral reply in the sender's language", async () => {
+  const { templateDraft } = await import("../inbox");
+  const base: any = { id: "x", from: "a@b.co", subject: "Re: offer", text: "How much is it?" };
+  assert.match(templateDraft(base), /Kind regards/);
+  assert.match(templateDraft({ ...base, text: "Dzień dobry, ile to kosztuje?" }), /Pozdrawiamy/);
+});

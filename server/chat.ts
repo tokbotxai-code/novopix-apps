@@ -71,6 +71,9 @@ export function fallbackAnswer(text: string, lang: string): string | null {
     : l === "es" ? "Gracias por tu pregunta. Ahora no puedo responder en detalle; escríbenos a contact@novopix.uk."
     : "Thanks for your question. I can't answer in detail right now, but please write to us at https://novopix.uk/#contact or contact@novopix.uk and we'll reply by e-mail.";
 }
+// Keep Gemini quota for e-mail drafts: pause AI answers for 15 min after a quota error and cap AI answers per UTC day.
+let pausedUntil = 0, capDay = "", capCount = 0;
+const CHAT_DAILY_CAP = Number(process.env.CHAT_AI_DAILY_CAP) || 120;
 const cache = new Map<string, { t: number; reply: string }>();
 
 export function cleanMessages(raw: unknown): { role: "user" | "model"; text: string }[] | null {
@@ -119,10 +122,14 @@ export function registerChat(app: Express) {
     const hit = key ? cache.get(key) : undefined;
     if (hit && Date.now() - hit.t < 6 * 3600 * 1000) return res.json({ ok: true, reply: hit.reply });
     let text = "", last = "";
-    for (let i = 0; i < 2 && text.length < 2; i++) {
+    const dayNow = new Date().toISOString().slice(0, 10);
+    if (capDay !== dayNow) { capDay = dayNow; capCount = 0; }
+    const aiOk = Date.now() > pausedUntil && capCount < CHAT_DAILY_CAP;
+    if (aiOk) capCount++;
+    for (let i = 0; aiOk && i < 2 && text.length < 2; i++) {
       try { text = await attempt(); if (text.length < 2) last = "empty"; } catch (e: any) {
         last = String(e?.message || e).slice(0, 160); console.error("[chat]", last);
-        if (/"code":\s*(429|403|404)|quota|RESOURCE_EXHAUSTED/i.test(last)) break; // retrying only burns quota
+        if (/"code":\s*(429|403|404)|quota|RESOURCE_EXHAUSTED/i.test(last)) { pausedUntil = Date.now() + 15 * 60 * 1000; break; } // retrying only burns quota
         await new Promise((r) => setTimeout(r, 500));
       }
     }

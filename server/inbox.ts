@@ -163,6 +163,13 @@ async function draftWithGemini(prompt: string): Promise<{ ok: true; text: string
     return { ok: false, error: `gemini_failed: ${String(e?.message || e).slice(0, 160)}` };
   }
 }
+// Used when the AI service is out of quota or down: a safe, neutral draft the owner edits before sending.
+export function templateDraft(item: InboxItem): string {
+  const pl = /[ąćęłńóśźż]|\b(dzień dobry|dziękuję|proszę|cena|ile)\b/i.test(item.text + " " + item.subject);
+  return pl
+    ? "Dzień dobry,\n\ndziękujemy za odpowiedź. Sprawdzimy temat i odpiszemy e-mailem ze szczegółami. Jeśli chcesz, napisz nam więcej o tym, czego potrzebujesz.\n\nPozdrawiamy,\nThe NovoPix team"
+    : "Hello,\n\nThank you for your reply. We'll look into this and get back to you by e-mail with the details. If it helps, feel free to tell us a little more about what you need.\n\nKind regards,\nThe NovoPix team";
+}
 export function aiProvider(): "anthropic" | "gemini" | "none" {
   if (decryptSecret(load().settings.aiKeyEnc)) return "anthropic";
   return process.env.GEMINI_API_KEY ? "gemini" : "none";
@@ -170,7 +177,11 @@ export function aiProvider(): "anthropic" | "gemini" | "none" {
 export async function draftReply(item: InboxItem): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
   const apiKey = decryptSecret(load().settings.aiKeyEnc);
   const user = draftPrompt(item);
-  if (!apiKey) return process.env.GEMINI_API_KEY ? draftWithGemini(user) : { ok: false, error: "no_ai_key" };
+  if (!apiKey) {
+    if (!process.env.GEMINI_API_KEY) return { ok: false, error: "no_ai_key" };
+    const g = await draftWithGemini(user);
+    return g.ok ? g : { ok: true, text: templateDraft(item) }; // quota or outage: neutral template instead of nothing
+  }
   try {
     const r = await fetch(`${aiBase()}/v1/messages`, {
       method: "POST",
