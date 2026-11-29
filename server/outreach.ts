@@ -1,0 +1,56 @@
+import crypto from "crypto";
+import type { Express, Request, Response } from "express";
+import { sendMail, smtpConfigured, smtpFrom } from "./mailer";
+import { checkRateLimit } from "./security";
+
+// Sender for a few hand-checked business offers (decision of the owner, 29.11). Protected by a secret token; only its SHA-256 is stored here.
+// Limits: 10 messages per UTC day, one message per recipient per process lifetime, recipients outside novopix.uk only.
+const TOKEN_SHA256 = "a16a3b7998a0ebde2ed0ebcc73f309cef66631369a21dde9556086e39d53eeb9";
+const DAILY_MAX = 10;
+const sentTo = new Set<string>();
+let day = "";
+let countToday = 0;
+
+function tokenOk(req: Request): boolean {
+  const t = String(req.headers["x-outreach-token"] || "");
+  if (t.length < 20) return false;
+  const h = crypto.createHash("sha256").update(t).digest();
+  return crypto.timingSafeEqual(h, Buffer.from(TOKEN_SHA256, "hex"));
+}
+function gate(req: Request, res: Response): boolean {
+  const limit = checkRateLimit(`outreach_${req.ip || "local"}`, 20, 10 * 60 * 1000);
+  if (!limit.allowed) { res.status(429).json({ ok: false }); return false; }
+  if (!tokenOk(req)) { res.status(403).json({ ok: false }); return false; }
+  return true;
+}
+const today = () => new Date().toISOString().slice(0, 10);
+
+export function registerOutreach(app: Express) {
+  app.get("/api/outreach/status", (req, res) => {
+    if (!gate(req, res)) return;
+    if (day !== today()) { day = today(); countToday = 0; }
+    res.json({ ok: true, configured: smtpConfigured(), from: smtpFrom(), sentToday: countToday, dailyMax: DAILY_MAX });
+  });
+  app.post("/api/outreach/send", async (req, res) => {
+    if (!gate(req, res)) return;
+    if (!smtpConfigured()) return res.status(503).json({ ok: false, reason: "not_configured" });
+    if (day !== today()) { day = today(); countToday = 0; }
+    const b: any = req.body || {};
+    const to = String(b.to || "").trim().toLowerCase();
+    const subject = String(b.subject || "").trim();
+    const text = String(b.text || "").trim();
+    const fromOverride = b.from ? String(b.from).trim().toLowerCase() : undefined;
+    const replyTo = b.replyTo ? String(b.replyTo).trim().toLowerCase() : undefined;
+    const okMail = (s: string) => /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(s) && s.length <= 120;
+    if (!okMail(to) || /@(?:[a-z0-9-]+\.)*novopix\.uk$/.test(to)) return res.status(422).json({ ok: false, reason: "bad_recipient" });
+    if (subject.length < 3 || subject.length > 150 || /[\r\n]/.test(subject) || text.length < 40 || text.length > 6000) return res.status(422).json({ ok: false, reason: "bad_content" });
+    if (fromOverride && !/^[a-z0-9._-]+@novopix\.uk$/.test(fromOverride)) return res.status(422).json({ ok: false, reason: "bad_from" });
+    if (replyTo && !/^[a-z0-9._-]+@novopix\.uk$/.test(replyTo)) return res.status(422).json({ ok: false, reason: "bad_reply_to" });
+    if (sentTo.has(to)) return res.status(409).json({ ok: false, reason: "already_sent" });
+    if (countToday >= DAILY_MAX) return res.status(429).json({ ok: false, reason: "daily_limit" });
+    const out = await sendMail({ to, subject, text, replyTo, from: fromOverride });
+    if (!out.ok) return res.status(502).json({ ok: false, reason: out.reason, error: out.error });
+    sentTo.add(to); countToday++;
+    res.json({ ok: true, messageId: out.messageId, sentToday: countToday });
+  });
+}

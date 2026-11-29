@@ -30,6 +30,7 @@ export interface MailInput {
   subject: string;
   text: string;
   replyTo?: string;
+  from?: string; // optional sender address (same account/domain); defaults to smtpFrom()
   attachments?: Array<{ filename: string; content: Buffer; contentType?: string }>;
 }
 
@@ -37,7 +38,7 @@ export async function sendMail(input: MailInput): Promise<{ ok: true; messageId:
   if (!smtpConfigured()) return { ok: false, reason: "not_configured" };
   try {
     const info = await transport().sendMail({
-      from: `NovoPix <${smtpFrom()}>`,
+      from: `NovoPix <${input.from || smtpFrom()}>`,
       to: input.to,
       subject: input.subject,
       text: input.text,
