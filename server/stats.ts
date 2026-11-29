@@ -14,7 +14,7 @@ export interface StatsDay {
 }
 export interface HitInput { host: string; path: string; ref: string; lang: string; unique: boolean }
 
-export const ALLOWED_ORIGINS = ["https://novopix.uk", "https://www.novopix.uk", "https://fridgebite.novopix.uk", "https://pantrypal.novopix.uk", "https://scanner.novopix.uk"];
+export const ALLOWED_ORIGINS = ["https://novopix.uk", "https://www.novopix.uk", "https://fridgebite.novopix.uk", "https://pantrypal.novopix.uk", "https://scanner.novopix.uk", "https://novojet.novopix.uk", "https://novobot.novopix.uk"];
 const RETENTION_DAYS = 400;
 const BOT_UA = /bot|crawl|spider|slurp|bing|google|yandex|duckduck|baidu|facebookexternalhit|preview|lighthouse|headless|pagespeed|curl|wget|python|monitor|uptime/i;
 export const EVENT_NAMES = ["scan_public_full", "scan_public_partial", "scan_public_failed", "scan_panel_full", "scan_panel_partial", "scan_panel_failed", "report_request", "share_link", "offer_approved", "offer_sent"];

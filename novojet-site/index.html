@@ -108,6 +108,7 @@ function hud(){
  g.textAlign='left';g.fillStyle=C.w;g.fillText('FUEL',118,31);
  g.textAlign='right';g.fillStyle=C.y;g.fillText('LVL '+lvl,W-8,31)}
 const R=(a,b)=>a+Math.random()*(b-a);
+function px(p){try{const n=navigator;if(n.webdriver||n.doNotTrack==='1'||window.doNotTrack==='1'||n.globalPrivacyControl)return;if(!/^novo(jet|bot)\.novopix\.uk$/.test(location.hostname))return;const body=JSON.stringify({path:p,ref:p==='/'?(document.referrer||''):'',lang:'en'}),u='https://scanner.novopix.uk/api/hit';if(!(n.sendBeacon&&n.sendBeacon(u,body)))fetch(u,{method:'POST',body,keepalive:true,mode:'cors',credentials:'omit'}).catch(()=>{})}catch(e){}}
 let seeded=null,dailyOn=false;const rr=()=>seeded?seeded():Math.random(),rR=(a,b)=>a+rr()*(b-a);
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const dayId=()=>new Date().toISOString().slice(0,10).replace(/-/g,''),lbGame=()=>dailyOn?'novojet-d'+dayId():'novojet';
@@ -161,7 +162,7 @@ function saveScore(){
 function boom(x,y,n,c){for(let i=0;i<n;i++)parts.push({x,y,vx:R(-2,2),vy:R(-2,2),l:R(12,26),c:c||[C.y,C.lr,C.w][i%3]})}
 function die(){
  noise(.9,2400,120,.28);tone(120,.7,'sawtooth',30,.08);boom(p.x+7,p.y+7,28);lives--;pause=60;
- if(lives<0){state='over';saveScore();pzShow()}
+ if(lives<0){state='over';saveScore();pzShow();px('/event/over')}
  else{const pp=parts;reset(false);parts=pp;pause=60;msg='SECTION '+lvl;msgT=120}
 }
 function rowAt(y){return rows[Math.floor((y-off)/RH)+1]}
@@ -275,7 +276,7 @@ function step(){
  if(state==='play'){if(!paused)update();engine(!paused&&pause<=0)}
  else{engine(false);off+=1.2;while(off>=RH){off-=RH;rows.unshift(mkRow(false));rows.pop()}parts.forEach(q=>{q.x+=q.vx;q.y+=q.vy;q.l--});parts=parts.filter(q=>q.l>0);if(state==='over'&&pause>0)pause--}
 }
-function start(){if(state==='play')return;if(state==='over'&&pause>0)return;seeded=dailyOn?mulberry(parseInt(dayId(),10)):null;reset(true);state='play';paused=false;msg='SECTION 1';msgT=100;pzShow();if(!lsGet('novojet-hint7')){lsSet('aquaforce-hint','1');setTimeout(()=>{if(state==='play'){msg='DRAG: FLY  2ND: FIRE';msgT=170}},1700)}try{AC&&AC.resume()}catch(e){}tone(440,.1,'square',880,.04)}
+function start(){if(state==='play')return;if(state==='over'&&pause>0)return;seeded=dailyOn?mulberry(parseInt(dayId(),10)):null;reset(true);px(dailyOn?'/event/start-daily':'/event/start');state='play';paused=false;msg='SECTION 1';msgT=100;pzShow();if(!lsGet('novojet-hint7')){lsSet('aquaforce-hint','1');setTimeout(()=>{if(state==='play'){msg='DRAG: FLY  2ND: FIRE';msgT=170}},1700)}try{AC&&AC.resume()}catch(e){}tone(440,.1,'square',880,.04)}
 function setMute(v){muted=v;lsSet('aquaforce-mute',v?'1':'0');try{AC&&AC.resume()}catch(e){}}
 function setCRT(v){crt=v;lsSet('aquaforce-crt',v?'1':'0');$('scr').classList.toggle('crt',v)}
 function togglePause(){if(state!=='play')return;paused=!paused;engine(false);pzShow()}
@@ -316,7 +317,7 @@ addEventListener('resize',()=>{jr=null});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state!=='play'){start();return}if(paused){togglePause();return}cv.setPointerCapture(e.pointerId);keys.fire=true;fireTap=8});
 ['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,()=>{keys.fire=false}));
 $('dly').addEventListener('click',()=>{dailyOn=!dailyOn;$('dly').textContent='DAILY: '+(dailyOn?'ON':'OFF');world=[];lbLoad()});
-$('shr').addEventListener('click',()=>{const url='https://novojet.novopix.uk/?c='+score,text='I scored '+score+(dailyOn?' on the NovoJet daily challenge':' in NovoJet')+'. Can you beat it?';if(navigator.share){navigator.share({text,url}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(text+' '+url).then(()=>{$('shr').textContent='LINK COPIED';setTimeout(()=>{$('shr').textContent='SHARE SCORE'},1800)}).catch(()=>{})}});
+$('shr').addEventListener('click',()=>{px('/event/share');const url='https://novojet.novopix.uk/?c='+score,text='I scored '+score+(dailyOn?' on the NovoJet daily challenge':' in NovoJet')+'. Can you beat it?';if(navigator.share){navigator.share({text,url}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(text+' '+url).then(()=>{$('shr').textContent='LINK COPIED';setTimeout(()=>{$('shr').textContent='SHARE SCORE'},1800)}).catch(()=>{})}});
 $('pz').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();togglePause()});
 $('splash').addEventListener('pointerdown',()=>{$('splash').style.display='none'});$('splash').addEventListener('animationend',()=>{$('splash').style.display='none'});
 const fb=$('fire');
@@ -332,7 +333,7 @@ addEventListener('blur',()=>{keys={};steer=0});
 addEventListener('contextmenu',e=>e.preventDefault());
 try{document.fonts.load('8px "Press Start 2P"')}catch(e){}
 setMute(muted);setCRT(crt);
-state='title';tick=0;lbLoad();layout(true);reset(true);loop();
+state='title';tick=0;px('/');lbLoad();layout(true);reset(true);loop();
 let lt=0;addEventListener('resize',()=>{clearTimeout(lt);lt=setTimeout(()=>layout(false),120)});addEventListener('orientationchange',()=>setTimeout(()=>layout(false),250));
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
