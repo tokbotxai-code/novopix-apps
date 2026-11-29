@@ -26,7 +26,7 @@ interface State { settings: Settings; suppress: string[]; items: InboxItem[]; se
 
 const DEFAULTS: Settings = {
   enabled: false, user: "office@novopix.uk", passEnc: "", aiKeyEnc: "",
-  imapHost: "imap.spacemail.com", imapPort: 993, smtpHost: "smtp.spacemail.com", smtpPort: 465,
+  imapHost: "mail.spacemail.com", imapPort: 993, smtpHost: "smtp.spacemail.com", smtpPort: 465,
   lastPoll: null, lastError: null, lastUid: 0,
 };
 const AI_MODEL = process.env.INBOX_AI_MODEL || "claude-haiku-5-5";
@@ -38,7 +38,7 @@ function load(): State {
   if (state) return state;
   let s: Partial<State> = {};
   try { s = JSON.parse(fs.readFileSync(stateFile(), "utf-8")) || {}; } catch { /* pierwszy start */ }
-  state = { settings: { ...DEFAULTS, ...(s.settings || {}) }, suppress: s.suppress || [], items: s.items || [], sent: s.sent || {} };
+  state = { settings: { ...DEFAULTS, ...(s.settings || {}), ...(s.settings?.imapHost === "imap.spacemail.com" ? { imapHost: "mail.spacemail.com" } : {}) }, suppress: s.suppress || [], items: s.items || [], sent: s.sent || {} };
   return state;
 }
 function save() {
