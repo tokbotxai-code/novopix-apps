@@ -7,7 +7,7 @@ import { checkMailAi, inboxDebug, verifyOfficeSmtp, saveGeminiKeys, isSuppressed
 
 // Sender for a few hand-checked business offers (decision of the owner, 29.11). Protected by a secret token; only its SHA-256 is stored here.
 // Limits: 20 messages per UTC day, 6 per hour, at least 3 minutes apart, one message per recipient per process lifetime, recipients outside novopix.uk only.
-const TOKEN_SHA256 = "a16a3b7998a0ebde2ed0ebcc73f309cef66631369a21dde9556086e39d53eeb9";
+const TOKEN_SHA256 = "72e5c9a689b90643a9bbc55ae8b11aa2bbfb015f29110b5cbe3a687c83c59b28";
 // Bezpiecznik, nie ograniczenie: Spacemail blokuje konta, które wysyłają zrywami, a czarna lista domeny zepsułaby też zwykłą pocztę. Zmiana: OUTREACH_DAILY_MAX / OUTREACH_HOURLY_MAX.
 const DAILY_MAX = Number(process.env.OUTREACH_DAILY_MAX) || 20;
 const HOURLY_MAX = Number(process.env.OUTREACH_HOURLY_MAX) || 6;
