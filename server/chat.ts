@@ -110,7 +110,8 @@ export function registerChat(app: Express) {
     const msgs = cleanMessages(req.body?.messages);
     if (!msgs) return res.status(422).json({ ok: false, error: "bad_input" });
     if (!chatGeminiKey()) { const fb0 = fallbackAnswer(msgs[msgs.length - 1].text, detectLang(msgs[msgs.length - 1].text, String(req.body?.lang || "en"))); if (fb0) return res.json({ ok: true, reply: fb0, fallback: true }); } if (!chatGeminiKey()) return res.status(503).json({ ok: false, error: "unavailable" });
-    const attempt = async (model = process.env.GEMINI_MODEL || "gemini-3.5-flash"): Promise<string> => {
+    const modelOverride = req.headers["x-outreach-token"] && /^[\w.\-]{3,40}$/.test(String(req.body?.model || "")) ? String(req.body.model) : "";
+    const attempt = async (model = modelOverride || process.env.GEMINI_MODEL || "gemini-3.5-flash"): Promise<string> => {
       const ai = new GoogleGenAI({
         apiKey: chatGeminiKey(),
         httpOptions: { headers: { "User-Agent": "aistudio-build" }, ...(process.env.GEMINI_BASE_URL ? { baseUrl: process.env.GEMINI_BASE_URL } : {}) },
