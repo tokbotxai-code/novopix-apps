@@ -107,6 +107,7 @@ function addSuppressed(email: string) {
 export function wasSentTo(email: string): boolean { return !!load().sent[String(email || "").trim().toLowerCase()]; }
 export function sentTodayCount(): number { const d = new Date().toISOString().slice(0, 10); return Object.values(load().sent).filter((x) => x.at.slice(0, 10) === d).length; }
 export function sentLastHourCount(): number { const since = Date.now() - 3600000; return Object.values(load().sent).filter((x) => Date.parse(x.at) >= since).length; }
+export function lastSentAtMs(): number { return Object.values(load().sent).reduce((m, x) => Math.max(m, Date.parse(x.at) || 0), 0); }
 export function recordOutreach(to: string, subject: string, text: string) {
   const s = load();
   s.sent[to.trim().toLowerCase()] = { subject, text: text.slice(0, 4000), at: new Date().toISOString() };
