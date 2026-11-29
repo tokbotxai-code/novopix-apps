@@ -1,5 +1,5 @@
 import { Inbox, RefreshCw, Send, X } from "lucide-react";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { AgencyCtx } from "../agencyTypes";
 import { api } from "./agencyApi";
 
@@ -21,6 +21,12 @@ export default function RepliesTab({ ctx }: { ctx: AgencyCtx }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Zakładka rysuje się pod blokami skanera, więc po otwarciu przewijamy do niej (na telefonie inaczej wygląda, jakby nic się nie stało).
+  useEffect(() => {
+    const t = setTimeout(() => rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    return () => clearTimeout(t);
+  }, []);
 
   const load = useCallback(async () => {
     const r = await api(ctx, "/api/inbox");
@@ -72,7 +78,7 @@ export default function RepliesTab({ ctx }: { ctx: AgencyCtx }) {
   const rest = items.filter((i) => !(i.status === "draft" || i.status === "new"));
 
   return (
-    <div className="space-y-4">
+    <div ref={rootRef} className="space-y-4 scroll-mt-20">
       <div className="bg-white rounded-2xl p-6 border border-slate-200 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-extrabold text-slate-900 font-heading flex items-center gap-2">
