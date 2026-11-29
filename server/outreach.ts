@@ -2,7 +2,7 @@ import crypto from "crypto";
 import type { Express, Request, Response } from "express";
 import { sendMail, smtpConfigured, smtpFrom } from "./mailer";
 import { checkRateLimit } from "./security";
-import { isSuppressed, officeConfigured, recordOutreach, sendAsOffice } from "./inbox";
+import { isSuppressed, officeConfigured, recordOutreach, sendAsOffice, sentTodayCount, wasSentTo } from "./inbox";
 
 // Sender for a few hand-checked business offers (decision of the owner, 29.11). Protected by a secret token; only its SHA-256 is stored here.
 // Limits: 10 messages per UTC day, one message per recipient per process lifetime, recipients outside novopix.uk only.
@@ -27,10 +27,19 @@ function gate(req: Request, res: Response): boolean {
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function registerOutreach(app: Express) {
+  // Zapis wcześniejszej wysyłki (bez wysyłania), żeby nie dublować i żeby AI znało kontekst.
+  app.post("/api/outreach/note", (req, res) => {
+    if (!gate(req, res)) return;
+    const b: any = req.body || {};
+    const to = String(b.to || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(to) || !b.subject || !b.text) return res.status(422).json({ ok: false });
+    recordOutreach(to, String(b.subject).slice(0, 150), String(b.text).slice(0, 4000));
+    res.json({ ok: true });
+  });
   app.get("/api/outreach/status", (req, res) => {
     if (!gate(req, res)) return;
     if (day !== today()) { day = today(); countToday = 0; }
-    res.json({ ok: true, configured: smtpConfigured(), from: smtpFrom(), sentToday: countToday, dailyMax: DAILY_MAX });
+    res.json({ ok: true, configured: smtpConfigured(), office: officeConfigured(), from: officeConfigured() ? "office" : smtpFrom(), sentToday: Math.max(countToday, sentTodayCount()), dailyMax: DAILY_MAX });
   });
   app.post("/api/outreach/send", async (req, res) => {
     if (!gate(req, res)) return;
@@ -48,8 +57,8 @@ export function registerOutreach(app: Express) {
     if (fromOverride && !/^[a-z0-9._-]+@novopix\.uk$/.test(fromOverride)) return res.status(422).json({ ok: false, reason: "bad_from" });
     if (replyTo && !/^[a-z0-9._-]+@novopix\.uk$/.test(replyTo)) return res.status(422).json({ ok: false, reason: "bad_reply_to" });
     if (isSuppressed(to)) return res.status(409).json({ ok: false, reason: "suppressed" });
-    if (sentTo.has(to)) return res.status(409).json({ ok: false, reason: "already_sent" });
-    if (countToday >= DAILY_MAX) return res.status(429).json({ ok: false, reason: "daily_limit" });
+    if (sentTo.has(to) || wasSentTo(to)) return res.status(409).json({ ok: false, reason: "already_sent" });
+    if (Math.max(countToday, sentTodayCount()) >= DAILY_MAX) return res.status(429).json({ ok: false, reason: "daily_limit" });
     // Gdy w panelu jest skonfigurowana skrzynka office@, oferty wychodzą z niej (nadawca = office@); w przeciwnym razie z konta SMTP panelu.
     let out: { ok: true; messageId: string } | { ok: false; reason: string; error?: string };
     if (officeConfigured()) {

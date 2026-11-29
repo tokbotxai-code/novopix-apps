@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import net from "node:net";
 import express from "express";
+import fs from "fs";
+import os from "os";
+import path from "path";
+
+process.env.INTERNAL_TOKEN = "t".repeat(40);
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "outreach-"));
 
 // Sender endpoint: wrong/missing token is refused; with the real token (OUTREACH_TOKEN_FOR_TEST, never committed) the limits and the SMTP path work against a fake SMTP server.
 test("outreach: token, validation, limits and delivery", async (t) => {
