@@ -15,7 +15,7 @@ import { sendMail, smtpConfigured, alertRecipient } from "./mailer";
 export type ItemStatus = "new" | "draft" | "sent" | "rejected" | "unsub" | "ignored";
 export interface InboxItem {
   id: string; uid: number; from: string; name: string; subject: string; text: string; messageId: string;
-  receivedAt: string; status: ItemStatus; draft: string; aiError?: string; sentAt?: string; finalText?: string; autoSent?: boolean; draftReal?: boolean; alerted?: boolean;
+  receivedAt: string; status: ItemStatus; draft: string; aiError?: string; sentAt?: string; finalText?: string; autoSent?: boolean; draftReal?: boolean; alerted?: boolean; smtp?: string;
 }
 interface Settings {
   enabled: boolean; user: string; passEnc: string; aiKeyEnc: string; gemMailEnc?: string; gemChatEnc?: string; autoSend?: boolean;
@@ -153,7 +153,7 @@ export async function verifyOfficeSmtp(): Promise<{ host: string; port: number; 
   }
   return out;
 }
-export async function sendAsOffice(m: { to: string; subject: string; text: string; inReplyTo?: string; references?: string }): Promise<{ ok: true; messageId: string } | { ok: false; error: string }> {
+export async function sendAsOffice(m: { to: string; subject: string; text: string; inReplyTo?: string; references?: string }): Promise<{ ok: true; messageId: string; smtp?: string } | { ok: false; error: string }> {
   if (!officeConfigured()) return { ok: false, error: "not_configured" };
   let lastErr = "";
   for (const c of smtpCandidates()) {
@@ -164,7 +164,9 @@ export async function sendAsOffice(m: { to: string; subject: string; text: strin
       });
       const st = load().settings;
       if (st.smtpHost !== c.host || st.smtpPort !== c.port) { st.smtpHost = c.host; st.smtpPort = c.port; save(); } // remember what works
-      return { ok: true, messageId: String(info.messageId || "") };
+      const smtp = `${c.host}:${c.port} accepted=${(info.accepted || []).join(",") || "-"} rejected=${(info.rejected || []).join(",") || "-"} ${String(info.response || "").slice(0, 80)}`;
+      if ((info.rejected || []).length && !(info.accepted || []).length) return { ok: false, error: `rejected: ${smtp}` };
+      return { ok: true, messageId: String(info.messageId || ""), smtp };
     } catch (e: any) {
       lastErr = `${c.host}:${c.port} ${String(e?.message || e).slice(0, 120)}`;
       if (/Invalid login|535|auth/i.test(String(e?.message || e))) return { ok: false, error: lastErr }; // wrong password: other hosts will not help
@@ -261,7 +263,7 @@ export async function autoReply(item: InboxItem): Promise<"sent" | "held" | "fai
   const wait = AUTO_MIN_GAP_MS - (Date.now() - lastAutoMs); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   const out = await sendAsOffice({ to: item.from, subject: /^re:/i.test(item.subject) ? item.subject : `Re: ${item.subject}`, text: draft, inReplyTo: item.messageId || undefined, references: item.messageId || undefined });
   if (!out.ok) { item.aiError = `send_failed: ${out.error}`; needsYou(item, `Sending the automatic reply failed: ${out.error}`); return "failed"; }
-  lastAutoMs = Date.now(); item.status = "sent"; item.sentAt = new Date().toISOString(); item.finalText = draft; item.autoSent = true; item.aiError = undefined;
+  lastAutoMs = Date.now(); item.status = "sent"; item.sentAt = new Date().toISOString(); item.finalText = draft; item.autoSent = true; item.smtp = (out as any).smtp; item.aiError = undefined;
   return "sent";
 }
 // Items that are waiting (AI was unavailable): try again on every poll.
@@ -390,7 +392,7 @@ export function registerInboxRoutes(app: Express) {
     if (isSuppressed(it.from)) return res.status(409).json({ error: "Ten adres jest na liście wypisanych." });
     const out = await sendAsOffice({ to: it.from, subject: /^re:/i.test(it.subject) ? it.subject : `Re: ${it.subject}`, text, inReplyTo: it.messageId || undefined, references: it.messageId || undefined });
     if (!out.ok) return res.status(502).json({ error: `Nie wysłano: ${out.error}` });
-    it.status = "sent"; it.sentAt = new Date().toISOString(); it.finalText = text;
+    it.status = "sent"; it.sentAt = new Date().toISOString(); it.finalText = text; it.smtp = (out as any).smtp;
     save();
     res.json({ item: it });
   });

@@ -5,7 +5,7 @@ import { api } from "./agencyApi";
 
 interface Item {
   id: string; from: string; name: string; subject: string; text: string; receivedAt: string;
-  status: "new" | "draft" | "sent" | "rejected" | "unsub" | "ignored"; draft: string; aiError?: string; sentAt?: string; finalText?: string;
+  status: "new" | "draft" | "sent" | "rejected" | "unsub" | "ignored"; draft: string; aiError?: string; sentAt?: string; finalText?: string; smtp?: string;
 }
 interface Settings {
   enabled: boolean; autoSend?: boolean; user: string; hasPassword: boolean; hasAiKey: boolean; aiProvider: "anthropic" | "gemini" | "none"; canEncrypt: boolean;
@@ -162,7 +162,7 @@ export default function RepliesTab({ ctx }: { ctx: AgencyCtx }) {
           <ul className="space-y-1">
             {rest.map((it) => (
               <li key={it.id} className="text-xs text-slate-600 border-b border-slate-100 py-1">
-                <b className="text-slate-900">{it.from}</b> · {it.subject} · {statusTxt(it.status)} · {fmt(it.sentAt || it.receivedAt)}
+                <b className="text-slate-900">{it.from}</b> · {it.subject} · {statusTxt(it.status)} · {fmt(it.sentAt || it.receivedAt)}{it.smtp ? ` · ${it.smtp}` : ""}{it.aiError ? ` · ${it.aiError}` : ""}
               </li>
             ))}
           </ul>
