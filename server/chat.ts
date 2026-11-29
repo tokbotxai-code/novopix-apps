@@ -111,7 +111,7 @@ export function registerChat(app: Express) {
     if (!msgs) return res.status(422).json({ ok: false, error: "bad_input" });
     if (!chatGeminiKey()) { const fb0 = fallbackAnswer(msgs[msgs.length - 1].text, detectLang(msgs[msgs.length - 1].text, String(req.body?.lang || "en"))); if (fb0) return res.json({ ok: true, reply: fb0, fallback: true }); } if (!chatGeminiKey()) return res.status(503).json({ ok: false, error: "unavailable" });
     const modelOverride = req.headers["x-outreach-token"] && /^[\w.\-]{3,40}$/.test(String(req.body?.model || "")) ? String(req.body.model) : "";
-    const attempt = async (model = modelOverride || process.env.GEMINI_MODEL || "gemini-3.5-flash"): Promise<string> => {
+    const attempt = async (model = modelOverride || process.env.GEMINI_CHAT_MODEL || "gemini-3.5-flash-lite"): Promise<string> => {
       const ai = new GoogleGenAI({
         apiKey: chatGeminiKey(),
         httpOptions: { headers: { "User-Agent": "aistudio-build" }, ...(process.env.GEMINI_BASE_URL ? { baseUrl: process.env.GEMINI_BASE_URL } : {}) },
@@ -137,9 +137,9 @@ export function registerChat(app: Express) {
     const aiOk = Date.now() > pausedUntil && capCount < CHAT_DAILY_CAP;
     if (aiOk) capCount++;
     for (let i = 0; aiOk && i < 2 && text.length < 2; i++) {
-      try { text = await attempt(); if (text.length < 2) last = "empty"; } catch (e: any) {
+      try { text = await attempt(i === 0 ? undefined : "gemini-3.5-flash"); if (text.length < 2) last = "empty"; } catch (e: any) {
         last = String(e?.message || e).slice(0, 160); console.error("[chat]", last);
-        if (/"code":\s*(429|403|404)|quota|RESOURCE_EXHAUSTED/i.test(last)) { pausedUntil = Date.now() + 15 * 60 * 1000; break; } // retrying only burns quota
+        if (/"code":\s*(429|403|404)|quota|RESOURCE_EXHAUSTED/i.test(last)) { if (i === 0 && /429/.test(last)) { continue; } pausedUntil = Date.now() + 15 * 60 * 1000; break; } // retrying only burns quota
         await new Promise((r) => setTimeout(r, 500));
       }
     }

@@ -157,14 +157,14 @@ function draftPrompt(item: InboxItem): string {
   const ours = load().sent[item.from.toLowerCase()];
   return `${ours ? `Our earlier e-mail to them (subject: ${ours.subject}):\n${ours.text}\n\n` : ""}Their reply (subject: ${item.subject}):\n${item.text.slice(0, 3000)}\n\nWrite our reply.`;
 }
-async function draftWithGemini(prompt: string): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+async function draftWithGemini(prompt: string, model = process.env.GEMINI_DRAFT_MODEL || "gemini-3.5-flash-lite"): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
   try {
     const ai = new GoogleGenAI({
       apiKey: mailGeminiKey(),
       httpOptions: { headers: { "User-Agent": "aistudio-build" }, ...(process.env.GEMINI_BASE_URL ? { baseUrl: process.env.GEMINI_BASE_URL } : {}) },
     });
     const r: any = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
+      model,
       contents: prompt,
       config: { systemInstruction: SYSTEM, maxOutputTokens: 600, temperature: 0.4 },
     });
@@ -190,7 +190,8 @@ export async function draftReply(item: InboxItem): Promise<{ ok: true; text: str
   const user = draftPrompt(item);
   if (!apiKey) {
     if (!mailGeminiKey()) return { ok: false, error: "no_ai_key" };
-    const g = await draftWithGemini(user);
+    let g = await draftWithGemini(user);
+    if (!g.ok) g = await draftWithGemini(user, process.env.GEMINI_MODEL || "gemini-3.5-flash");
     return g.ok ? g : { ok: true, text: templateDraft(item) }; // quota or outage: neutral template instead of nothing
   }
   try {
