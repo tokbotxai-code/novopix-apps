@@ -267,7 +267,7 @@ export async function autoReply(item: InboxItem): Promise<"sent" | "held" | "fai
   if (isSuppressed(item.from)) return "held";
   if (NEEDS_HUMAN.test(`${item.subject} ${item.text}`) || item.text.trim().length < 3) { item.status = item.draft ? "draft" : "new"; needsYou(item, "This message looks like a complaint, a legal or data request, or is empty, so it was not answered automatically."); return "held"; }
   if (autoSentToday() >= AUTO_DAILY_MAX) { needsYou(item, `The daily limit of ${AUTO_DAILY_MAX} automatic replies was reached.`); return "held"; }
-  if (st.items.some((x) => x.id !== item.id && x.from === item.from && x.autoSent && Date.now() - Date.parse(x.sentAt || "") < 6 * 3600 * 1000)) return "held"; // one automatic reply per sender per 6 h
+  if (st.items.filter((x) => x.id !== item.id && x.from === item.from && x.autoSent && Date.now() - Date.parse(x.sentAt || "") < 24 * 3600 * 1000).length >= 6) { needsYou(item, "This sender already got 6 automatic replies in 24 h, so this one was not answered automatically."); return "held"; } // conversations may continue; only a runaway loop is stopped
   let draft = item.draft && item.draftReal ? item.draft : "";
   if (!draft) { const d = await draftReply(item, false); if (!d.ok || !d.text) { item.aiError = d.ok ? "ai_empty" : d.error; if (Date.now() - Date.parse(item.receivedAt) > 30 * 60 * 1000) needsYou(item, `The AI could not write a reply for over 30 minutes (${item.aiError}). It keeps trying every 5 minutes; you can also answer it by hand.`); return "held"; } draft = d.text; item.draft = draft; item.draftReal = true; item.aiError = undefined; }
   const wait = AUTO_MIN_GAP_MS - (Date.now() - lastAutoMs); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
