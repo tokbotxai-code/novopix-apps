@@ -28,6 +28,11 @@ function cors(req: Request, res: Response) {
   res.setHeader("Access-Control-Max-Age", "86400");
 }
 
+// The widget shows plain text: drop markdown markers the model sometimes adds.
+export function plain(t: string): string {
+  return t.replace(/\*\*/g, "").replace(/^\s*[*•]\s+/gm, "- ").replace(/^#+\s*/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 export function cleanMessages(raw: unknown): { role: "user" | "model"; text: string }[] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const out = raw.slice(-8).map((m: any) => ({
@@ -53,7 +58,7 @@ export function registerChat(app: Express) {
     const msgs = cleanMessages(req.body?.messages);
     if (!msgs) return res.status(422).json({ ok: false, error: "bad_input" });
     if (!process.env.GEMINI_API_KEY) return res.status(503).json({ ok: false, error: "unavailable" });
-    try {
+    const attempt = async (): Promise<string> => {
       const ai = new GoogleGenAI({
         apiKey: String(process.env.GEMINI_API_KEY),
         httpOptions: { headers: { "User-Agent": "aistudio-build" }, ...(process.env.GEMINI_BASE_URL ? { baseUrl: process.env.GEMINI_BASE_URL } : {}) },
@@ -62,11 +67,16 @@ export function registerChat(app: Express) {
         ai.models.generateContent({
           model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
           contents: msgs.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
-          config: { systemInstruction: FACTS, maxOutputTokens: 400, temperature: 0.3 },
+          config: { systemInstruction: FACTS, maxOutputTokens: 2048, temperature: 0.3 },
         } as any),
         new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 25000)),
       ]);
-      const text = String(r?.text || "").trim().slice(0, 900);
+      return plain(String(r?.text || "")).slice(0, 1100);
+    };
+    try {
+      let text = "";
+      try { text = await attempt(); } catch { text = await attempt(); }
+      if (text.length < 2) text = await attempt();
       if (text.length < 2) return res.status(502).json({ ok: false, error: "empty" });
       res.json({ ok: true, reply: text });
     } catch {

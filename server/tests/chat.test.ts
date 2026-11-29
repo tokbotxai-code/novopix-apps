@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanMessages } from "../chat";
+import { cleanMessages, plain } from "../chat";
 
 test("cleanMessages keeps the last turns and requires a final user message", () => {
   assert.equal(cleanMessages([]), null);
@@ -13,4 +13,7 @@ test("cleanMessages trims long text and history", () => {
   many.push({ role: "user", content: "last" } as any);
   const r = cleanMessages(many)!;
   assert.ok(r.length <= 8 && r[r.length - 1].text === "last" && r[0].text.length <= 600 && r[0].role === "user");
+});
+test("plain strips markdown markers", () => {
+  assert.equal(plain("**Pro** is £599:\n* one\n* two\n\n\n\n## Note"), "Pro is £599:\n- one\n- two\n\nNote");
 });
