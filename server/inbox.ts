@@ -15,17 +15,17 @@ import { sendMail, smtpConfigured, alertRecipient } from "./mailer";
 export type ItemStatus = "new" | "draft" | "sent" | "rejected" | "unsub" | "ignored";
 export interface InboxItem {
   id: string; uid: number; from: string; name: string; subject: string; text: string; messageId: string;
-  receivedAt: string; status: ItemStatus; draft: string; aiError?: string; sentAt?: string; finalText?: string;
+  receivedAt: string; status: ItemStatus; draft: string; aiError?: string; sentAt?: string; finalText?: string; autoSent?: boolean; draftReal?: boolean;
 }
 interface Settings {
-  enabled: boolean; user: string; passEnc: string; aiKeyEnc: string; gemMailEnc?: string; gemChatEnc?: string;
+  enabled: boolean; user: string; passEnc: string; aiKeyEnc: string; gemMailEnc?: string; gemChatEnc?: string; autoSend?: boolean;
   imapHost: string; imapPort: number; smtpHost: string; smtpPort: number;
   lastPoll: string | null; lastError: string | null; lastUid: number;
 }
 interface State { settings: Settings; suppress: string[]; items: InboxItem[]; sent: Record<string, { subject: string; text: string; at: string }> }
 
 const DEFAULTS: Settings = {
-  enabled: false, user: "office@novopix.uk", passEnc: "", aiKeyEnc: "",
+  enabled: false, user: "office@novopix.uk", passEnc: "", aiKeyEnc: "", autoSend: true,
   imapHost: "mail.spacemail.com", imapPort: 993, smtpHost: "smtp.spacemail.com", smtpPort: 465,
   lastPoll: null, lastError: null, lastUid: 0,
 };
@@ -185,14 +185,15 @@ export function aiProvider(): "anthropic" | "gemini" | "none" {
   if (decryptSecret(load().settings.aiKeyEnc)) return "anthropic";
   return mailGeminiKey() ? "gemini" : "none";
 }
-export async function draftReply(item: InboxItem): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+export async function draftReply(item: InboxItem, allowTemplate = true): Promise<{ ok: true; text: string; real?: boolean } | { ok: false; error: string }> {
   const apiKey = decryptSecret(load().settings.aiKeyEnc);
   const user = draftPrompt(item);
   if (!apiKey) {
     if (!mailGeminiKey()) return { ok: false, error: "no_ai_key" };
     let g = await draftWithGemini(user);
     if (!g.ok) g = await draftWithGemini(user, process.env.GEMINI_MODEL || "gemini-3.5-flash");
-    return g.ok ? g : { ok: true, text: templateDraft(item) }; // quota or outage: neutral template instead of nothing
+    if (g.ok) return { ...g, real: true };
+    return allowTemplate ? { ok: true, text: templateDraft(item) } : g; // quota or outage: neutral template (manual approval) instead of nothing
   }
   try {
     const r = await fetch(`${aiBase()}/v1/messages`, {
@@ -207,6 +208,39 @@ export async function draftReply(item: InboxItem): Promise<{ ok: true; text: str
     return text.length >= 10 ? { ok: true, text: text.slice(0, 1500) } : { ok: false, error: "ai_empty" };
   } catch (e: any) {
     return { ok: false, error: `ai_failed: ${String(e?.message || e).slice(0, 160)}` };
+  }
+}
+
+// --- pełny automat: AI odpowiada samo (decyzja właściciela 29.11) ---
+const AUTO_DAILY_MAX = Number(process.env.INBOX_AUTO_DAILY_MAX) || 20;
+const AUTO_MIN_GAP_MS = 60 * 1000;
+let lastAutoMs = 0;
+// Messages that need a human: complaints, legal threats, data requests, abuse.
+export const NEEDS_HUMAN = /\b(spam|report(ed)? you|solicitor|lawyer|legal action|sue|gdpr|data protection|ico\b|complain|harass|police|fraud|scam|stop (emailing|contacting)|remove me|reklamacj|skarg|prawnik|rodo|oszust)/i;
+function autoSentToday(): number { const d = new Date().toISOString().slice(0, 10); return load().items.filter((x) => x.autoSent && (x.sentAt || "").startsWith(d)).length; }
+export async function autoReply(item: InboxItem): Promise<"sent" | "held" | "failed"> {
+  const st = load();
+  if (!st.settings.autoSend || !officeConfigured()) return "held";
+  if (isSuppressed(item.from) || NEEDS_HUMAN.test(`${item.subject} ${item.text}`) || item.text.trim().length < 3) { item.status = item.draft ? "draft" : "new"; return "held"; }
+  if (autoSentToday() >= AUTO_DAILY_MAX) return "held";
+  if (st.items.some((x) => x.id !== item.id && x.from === item.from && x.autoSent && Date.now() - Date.parse(x.sentAt || "") < 6 * 3600 * 1000)) return "held"; // one automatic reply per sender per 6 h
+  let draft = item.draft && item.draftReal ? item.draft : "";
+  if (!draft) { const d = await draftReply(item, false); if (!d.ok || !d.text) { item.aiError = d.ok ? "ai_empty" : d.error; return "held"; } draft = d.text; item.draft = draft; item.draftReal = true; item.aiError = undefined; }
+  const wait = AUTO_MIN_GAP_MS - (Date.now() - lastAutoMs); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  const out = await sendAsOffice({ to: item.from, subject: /^re:/i.test(item.subject) ? item.subject : `Re: ${item.subject}`, text: draft, inReplyTo: item.messageId || undefined, references: item.messageId || undefined });
+  if (!out.ok) { item.aiError = `send_failed: ${out.error}`; return "failed"; }
+  lastAutoMs = Date.now(); item.status = "sent"; item.sentAt = new Date().toISOString(); item.finalText = draft; item.autoSent = true; item.aiError = undefined;
+  if (smtpConfigured()) void sendMail({ to: alertRecipient(), subject: `[NovoPix] Auto-replied to ${item.from}`, text: `They wrote (${item.subject}):\n${item.text.slice(0, 500)}\n\nWe replied automatically:\n${draft}` }).catch(() => {});
+  return "sent";
+}
+// Items that are waiting (AI was unavailable): try again on every poll.
+async function retryPending() {
+  const st = load();
+  for (const it of st.items) {
+    if (it.status === "sent" || it.status === "unsub" || it.status === "ignored" || it.status === "rejected") continue;
+    if (Date.now() - Date.parse(it.receivedAt) > 48 * 3600 * 1000) continue;
+    if (it.draftReal === false) continue;
+    await autoReply(it);
   }
 }
 
@@ -250,16 +284,18 @@ export async function pollInbox(): Promise<{ ok: boolean; added: number; error?:
           if (kind === "unsubscribe") addSuppressed(addr);
           if (kind === "reply") {
             const d = await draftReply(item);
-            if (d.ok) { item.draft = d.text; item.status = "draft"; } else item.aiError = d.error;
+            if (d.ok) { item.draft = d.text; item.status = "draft"; item.draftReal = !!(d as any).real; } else item.aiError = d.error;
           }
           s.items.unshift(item); added++;
-          if (kind === "reply" && smtpConfigured()) {
+          if (kind === "reply") { try { await autoReply(item); } catch { /* stays for approval */ } }
+          if (kind === "reply" && item.status !== "sent" && smtpConfigured()) {
             void sendMail({ to: alertRecipient(), subject: `[NovoPix] Reply from ${addr}: approve in the panel`, text: `${addr} replied: "${item.subject}".\n\n${text.slice(0, 600)}\n\nOpen the panel, tab "Replies", to approve or edit the draft.` }).catch(() => {});
           }
         }
       }
     } finally { lock.release(); }
     s.items = s.items.slice(0, 300);
+    try { await retryPending(); } catch { /* ignore */ }
     s.settings.lastPoll = new Date().toISOString(); s.settings.lastError = null;
     save();
     return { ok: true, added };
@@ -286,7 +322,7 @@ export function startInbox() {
 const pub = () => {
   const s = load();
   return {
-    enabled: s.settings.enabled, user: s.settings.user, hasPassword: !!s.settings.passEnc, hasAiKey: !!s.settings.aiKeyEnc, aiProvider: aiProvider(), canEncrypt: !!key(),
+    enabled: s.settings.enabled, user: s.settings.user, hasPassword: !!s.settings.passEnc, autoSend: s.settings.autoSend !== false, hasAiKey: !!s.settings.aiKeyEnc, aiProvider: aiProvider(), canEncrypt: !!key(),
     lastPoll: s.settings.lastPoll, lastError: s.settings.lastError, suppressed: s.suppress.length,
   };
 };
@@ -302,6 +338,7 @@ export function registerInboxRoutes(app: Express) {
     } catch { return res.status(503).json({ error: "Brak klucza szyfrowania na serwerze (INTERNAL_TOKEN)." }); }
     if (typeof b.user === "string" && /^[a-z0-9._-]+@novopix\.uk$/i.test(b.user.trim())) s.user = b.user.trim().toLowerCase();
     if (typeof b.enabled === "boolean") s.enabled = b.enabled;
+    if (typeof b.autoSend === "boolean") s.autoSend = b.autoSend;
     if (b.resetCursor) s.lastUid = 0;
     save();
     res.json({ settings: pub() });

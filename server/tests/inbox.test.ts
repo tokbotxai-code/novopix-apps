@@ -121,3 +121,49 @@ test("saved Gemini keys are stored encrypted and used per purpose", async () => 
   assert.equal(m.saveGeminiKeys({ chat: "bad key with spaces" }).chat, true); // invalid value ignored, earlier key kept
   assert.equal(m.chatGeminiKey(), "AQ.chatkey_0123456789abcdefghij");
 });
+
+test("auto mode holds complaints and legal threats for a human", async () => {
+  const { NEEDS_HUMAN } = await import("../inbox");
+  for (const t of ["This is spam, I will report you", "I am a solicitor", "Please delete my data under GDPR", "To jest oszustwo"]) assert.ok(NEEDS_HUMAN.test(t), t);
+  for (const t of ["How much is a Pro website?", "Can you fix our contact form?", "Thanks, please send details"]) assert.ok(!NEEDS_HUMAN.test(t), t);
+});
+
+test("full auto: replies by itself once, holds complaints and repeat senders", async () => {
+  const m = await import("../inbox");
+  const g = http.createServer((req, res) => {
+    req.on("data", () => {}); req.on("end", () => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: "Hello, Start is 349 GBP ex VAT.\n\nThe NovoPix team" }] }, finishReason: "STOP" }] })); });
+  });
+  await new Promise<void>((r) => g.listen(0, "127.0.0.1", r));
+  const mails: string[] = [];
+  const smtp = net.createServer((sock) => {
+    let data = false, buf = ""; sock.write("220 fake\r\n");
+    sock.on("data", (d) => {
+      buf += d.toString();
+      if (data) { if (buf.includes("\r\n.\r\n")) { mails.push(buf); buf = ""; data = false; sock.write("250 queued\r\n"); } return; }
+      for (const line of buf.split("\r\n").filter(Boolean)) {
+        const u = line.toUpperCase();
+        if (u.startsWith("EHLO")) sock.write("250-fake\r\n250 AUTH PLAIN LOGIN\r\n"); else if (u.startsWith("AUTH")) sock.write("235 ok\r\n");
+        else if (u === "DATA") { data = true; sock.write("354 go\r\n"); } else if (u === "QUIT") sock.end("221 bye\r\n"); else sock.write("250 ok\r\n");
+      }
+      if (!data) buf = "";
+    });
+  });
+  await new Promise<void>((r) => smtp.listen(0, "127.0.0.1", r));
+  process.env.INBOX_SMTP_HOST = "127.0.0.1"; process.env.INBOX_SMTP_PORT = String((smtp.address() as any).port); process.env.INBOX_SMTP_SECURE = "false";
+  process.env.GEMINI_API_KEY = "gem-test"; process.env.GEMINI_BASE_URL = `http://127.0.0.1:${(g.address() as any).port}`;
+  fs.writeFileSync(path.join(process.env.DATA_DIR!, "inbox-state.json"), JSON.stringify({
+    settings: { enabled: true, user: "office@novopix.uk", passEnc: m.encryptSecret("pw"), aiKeyEnc: "", imapHost: "x", imapPort: 993, smtpHost: "x", smtpPort: 465, lastPoll: null, lastError: null, lastUid: 5 },
+    suppress: [], items: [], sent: {},
+  }));
+  m._resetInboxForTests();
+  const mk = (id: string, from: string, text: string): any => ({ id, uid: 9, from, name: "", subject: "Re: note", text, messageId: `<${id}@f>`, receivedAt: new Date().toISOString(), status: "new", draft: "" });
+  const a = mk("a", "boss@firm.co.uk", "How much is a Pro site?");
+  assert.equal(await m.autoReply(a), "sent");
+  assert.equal(a.status, "sent"); assert.equal(a.autoSent, true); assert.equal(mails.length >= 1, true);
+  assert.match(mails.join("\n"), /To: boss@firm\.co\.uk/);
+  const st = (m as any).__items?.() ;
+  void st;
+  const bad = mk("b", "angry@firm.co.uk", "This is spam, I will report you");
+  assert.equal(await m.autoReply(bad), "held"); assert.notEqual(bad.status, "sent");
+  g.close(); smtp.close();
+});

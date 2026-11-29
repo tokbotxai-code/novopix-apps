@@ -8,7 +8,7 @@ interface Item {
   status: "new" | "draft" | "sent" | "rejected" | "unsub" | "ignored"; draft: string; aiError?: string; sentAt?: string; finalText?: string;
 }
 interface Settings {
-  enabled: boolean; user: string; hasPassword: boolean; hasAiKey: boolean; aiProvider: "anthropic" | "gemini" | "none"; canEncrypt: boolean;
+  enabled: boolean; autoSend?: boolean; user: string; hasPassword: boolean; hasAiKey: boolean; aiProvider: "anthropic" | "gemini" | "none"; canEncrypt: boolean;
   lastPoll: string | null; lastError: string | null; suppressed: number;
 }
 
@@ -119,6 +119,10 @@ export default function RepliesTab({ ctx }: { ctx: AgencyCtx }) {
           <label className="text-xs font-bold text-slate-700 flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={!!settings?.enabled} disabled={!settings?.hasPassword} onChange={(e) => saveSettings({ enabled: e.target.checked })} />
             {pl ? "Czytaj skrzynkę automatycznie" : "Read the inbox automatically"}
+          </label>
+          <label className="text-xs font-bold text-slate-700 flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={settings?.autoSend !== false} disabled={!settings?.hasPassword} onChange={(e) => saveSettings({ autoSend: e.target.checked })} />
+            {pl ? "Pełny automat: AI odpowiada samo (skargi i sprawy prawne czekają na Ciebie)" : "Full auto: AI replies by itself (complaints and legal matters wait for you)"}
           </label>
           <span className="text-xs text-slate-500">
             {pl ? "Ostatnie sprawdzenie" : "Last check"}: {fmt(settings?.lastPoll)} · {pl ? "wypisanych" : "unsubscribed"}: {settings?.suppressed ?? 0}
