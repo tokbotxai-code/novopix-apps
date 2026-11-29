@@ -80,9 +80,10 @@ export function registerChat(app: Express) {
       return plain(String(r?.text || "")).slice(0, 1100);
     };
     let text = "", last = "";
-    const models = [process.env.GEMINI_MODEL || "gemini-3.5-flash", process.env.GEMINI_MODEL || "gemini-3.5-flash", process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash"];
+    const models = [process.env.GEMINI_MODEL || "gemini-3.5-flash", process.env.GEMINI_MODEL || "gemini-3.5-flash", process.env.GEMINI_MODEL || "gemini-3.5-flash"];
     for (const m of models) {
-      try { text = await attempt(m); if (text.length >= 2) break; last = "empty"; } catch (e: any) { last = String(e?.message || e).slice(0, 120); console.error("[chat]", m, last); }
+      try { text = await attempt(m); if (text.length >= 2) break; if (!last) last = "empty"; } catch (e: any) { if (!last) last = String(e?.message || e).slice(0, 160); console.error("[chat]", m, String(e?.message || e).slice(0, 160)); }
+      await new Promise((r) => setTimeout(r, 500));
     }
     if (text.length < 2) return res.status(502).json({ ok: false, error: "ai", detail: last });
     res.json({ ok: true, reply: text });
