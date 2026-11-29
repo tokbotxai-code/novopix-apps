@@ -64,14 +64,14 @@ export function registerChat(app: Express) {
     const msgs = cleanMessages(req.body?.messages);
     if (!msgs) return res.status(422).json({ ok: false, error: "bad_input" });
     if (!process.env.GEMINI_API_KEY) return res.status(503).json({ ok: false, error: "unavailable" });
-    const attempt = async (): Promise<string> => {
+    const attempt = async (model = process.env.GEMINI_MODEL || "gemini-3.5-flash"): Promise<string> => {
       const ai = new GoogleGenAI({
         apiKey: String(process.env.GEMINI_API_KEY),
         httpOptions: { headers: { "User-Agent": "aistudio-build" }, ...(process.env.GEMINI_BASE_URL ? { baseUrl: process.env.GEMINI_BASE_URL } : {}) },
       } as any);
       const r: any = await Promise.race([
         ai.models.generateContent({
-          model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
+          model,
           contents: msgs.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
           config: { systemInstruction: FACTS, maxOutputTokens: 2048, temperature: 0.4 },
         } as any),
@@ -79,14 +79,12 @@ export function registerChat(app: Express) {
       ]);
       return plain(String(r?.text || "")).slice(0, 1100);
     };
-    try {
-      let text = "";
-      try { text = await attempt(); } catch { text = await attempt(); }
-      if (text.length < 2) text = await attempt();
-      if (text.length < 2) return res.status(502).json({ ok: false, error: "empty" });
-      res.json({ ok: true, reply: text });
-    } catch {
-      res.status(502).json({ ok: false, error: "ai" });
+    let text = "", last = "";
+    const models = [process.env.GEMINI_MODEL || "gemini-3.5-flash", process.env.GEMINI_MODEL || "gemini-3.5-flash", process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash"];
+    for (const m of models) {
+      try { text = await attempt(m); if (text.length >= 2) break; last = "empty"; } catch (e: any) { last = String(e?.message || e).slice(0, 120); console.error("[chat]", m, last); }
     }
+    if (text.length < 2) return res.status(502).json({ ok: false, error: "ai", detail: last });
+    res.json({ ok: true, reply: text });
   });
 }
