@@ -2,6 +2,7 @@ import crypto from "crypto";
 import type { Express, Request, Response } from "express";
 import { sendMail, smtpConfigured, smtpFrom } from "./mailer";
 import { checkRateLimit } from "./security";
+import { isSuppressed, officeConfigured, recordOutreach, sendAsOffice } from "./inbox";
 
 // Sender for a few hand-checked business offers (decision of the owner, 29.11). Protected by a secret token; only its SHA-256 is stored here.
 // Limits: 10 messages per UTC day, one message per recipient per process lifetime, recipients outside novopix.uk only.
@@ -46,10 +47,19 @@ export function registerOutreach(app: Express) {
     if (subject.length < 3 || subject.length > 150 || /[\r\n]/.test(subject) || text.length < 40 || text.length > 6000) return res.status(422).json({ ok: false, reason: "bad_content" });
     if (fromOverride && !/^[a-z0-9._-]+@novopix\.uk$/.test(fromOverride)) return res.status(422).json({ ok: false, reason: "bad_from" });
     if (replyTo && !/^[a-z0-9._-]+@novopix\.uk$/.test(replyTo)) return res.status(422).json({ ok: false, reason: "bad_reply_to" });
+    if (isSuppressed(to)) return res.status(409).json({ ok: false, reason: "suppressed" });
     if (sentTo.has(to)) return res.status(409).json({ ok: false, reason: "already_sent" });
     if (countToday >= DAILY_MAX) return res.status(429).json({ ok: false, reason: "daily_limit" });
-    const out = await sendMail({ to, subject, text, replyTo, from: fromOverride });
+    // Gdy w panelu jest skonfigurowana skrzynka office@, oferty wychodzą z niej (nadawca = office@); w przeciwnym razie z konta SMTP panelu.
+    let out: { ok: true; messageId: string } | { ok: false; reason: string; error?: string };
+    if (officeConfigured()) {
+      const r = await sendAsOffice({ to, subject, text });
+      out = r.ok ? r : { ok: false, reason: "failed", error: r.error };
+    } else {
+      out = await sendMail({ to, subject, text, replyTo, from: fromOverride });
+    }
     if (!out.ok) return res.status(502).json({ ok: false, reason: out.reason, error: out.error });
+    recordOutreach(to, subject, text);
     sentTo.add(to); countToday++;
     res.json({ ok: true, messageId: out.messageId, sentToday: countToday });
   });

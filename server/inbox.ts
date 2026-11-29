@@ -1,0 +1,292 @@
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import type { Express } from "express";
+import nodemailer from "nodemailer";
+import { ImapFlow } from "imapflow";
+import { simpleParser } from "mailparser";
+import { requireAgencyAuth } from "./security";
+import { sendMail, smtpConfigured, alertRecipient } from "./mailer";
+
+// Skrzynka office@novopix.uk: odczyt odpowiedzi (IMAP), automatyczne wypisy, szkice odpowiedzi od AI i wysyłka DOPIERO po zatwierdzeniu w panelu.
+// Hasło skrzynki i klucz AI są szyfrowane (AES-256-GCM, klucz z INTERNAL_TOKEN) i nigdy nie wracają do przeglądarki.
+
+export type ItemStatus = "new" | "draft" | "sent" | "rejected" | "unsub" | "ignored";
+export interface InboxItem {
+  id: string; uid: number; from: string; name: string; subject: string; text: string; messageId: string;
+  receivedAt: string; status: ItemStatus; draft: string; aiError?: string; sentAt?: string; finalText?: string;
+}
+interface Settings {
+  enabled: boolean; user: string; passEnc: string; aiKeyEnc: string;
+  imapHost: string; imapPort: number; smtpHost: string; smtpPort: number;
+  lastPoll: string | null; lastError: string | null; lastUid: number;
+}
+interface State { settings: Settings; suppress: string[]; items: InboxItem[]; sent: Record<string, { subject: string; text: string; at: string }> }
+
+const DEFAULTS: Settings = {
+  enabled: false, user: "office@novopix.uk", passEnc: "", aiKeyEnc: "",
+  imapHost: "imap.spacemail.com", imapPort: 993, smtpHost: "smtp.spacemail.com", smtpPort: 465,
+  lastPoll: null, lastError: null, lastUid: 0,
+};
+const AI_MODEL = process.env.INBOX_AI_MODEL || "claude-haiku-5-5";
+const aiBase = () => (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/$/, "");
+const stateFile = () => path.join(process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(process.cwd(), "data"), "inbox-state.json");
+
+let state: State | null = null;
+function load(): State {
+  if (state) return state;
+  let s: Partial<State> = {};
+  try { s = JSON.parse(fs.readFileSync(stateFile(), "utf-8")) || {}; } catch { /* pierwszy start */ }
+  state = { settings: { ...DEFAULTS, ...(s.settings || {}) }, suppress: s.suppress || [], items: s.items || [], sent: s.sent || {} };
+  return state;
+}
+function save() {
+  const f = stateFile();
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const tmp = f + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(load()), { mode: 0o600 });
+  fs.renameSync(tmp, f);
+}
+
+// --- szyfrowanie sekretów ---
+function key(): Buffer | null {
+  const m = String(process.env.INTERNAL_TOKEN || "");
+  return m.length >= 24 ? crypto.scryptSync(m, "novopix-inbox-v1", 32) : null;
+}
+export function encryptSecret(plain: string): string {
+  const k = key();
+  if (!k) throw new Error("no_key");
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv("aes-256-gcm", k, iv);
+  const enc = Buffer.concat([c.update(plain, "utf8"), c.final()]);
+  return ["v1", iv.toString("base64"), c.getAuthTag().toString("base64"), enc.toString("base64")].join(":");
+}
+export function decryptSecret(blob: string): string {
+  const k = key();
+  if (!k || !blob) return "";
+  try {
+    const [v, iv, tag, data] = blob.split(":");
+    if (v !== "v1") return "";
+    const d = crypto.createDecipheriv("aes-256-gcm", k, Buffer.from(iv, "base64"));
+    d.setAuthTag(Buffer.from(tag, "base64"));
+    return Buffer.concat([d.update(Buffer.from(data, "base64")), d.final()]).toString("utf8");
+  } catch { return ""; }
+}
+
+// --- czysta logika (testowana) ---
+export function stripQuoted(text: string): string {
+  const lines = String(text || "").replace(/\r/g, "").split("\n");
+  const out: string[] = [];
+  for (const l of lines) {
+    if (/^>/.test(l) || /^On .{5,200} wrote:\s*$/i.test(l) || /^-{2,}\s*(Original Message|Forwarded)/i.test(l) || /^From:\s.+@/i.test(l)) break;
+    out.push(l);
+  }
+  return out.join("\n").trim();
+}
+export function classify(from: string, subject: string, text: string, headers: { autoSubmitted?: string; precedence?: string } = {}): "unsubscribe" | "auto" | "reply" {
+  const f = from.toLowerCase();
+  if (/mailer-daemon|postmaster|no-?reply|donotreply/.test(f)) return "auto";
+  if (headers.autoSubmitted && headers.autoSubmitted.toLowerCase() !== "no") return "auto";
+  if (/^(bulk|junk|list)$/i.test(headers.precedence || "")) return "auto";
+  if (/^(undeliverable|delivery status|out of office|automatic reply|auto:|autoreply)/i.test(subject.trim())) return "auto";
+  const head = stripQuoted(text).slice(0, 600);
+  if (/\b(no,? thanks|no thank you|unsubscribe|stop (emailing|contacting|sending|writing)|remove (me|us)( from)?|do not (contact|email|write)|don'?t (contact|email|write)|not interested|take (me|us) off|opt.?out)\b/i.test(head)) return "unsubscribe";
+  return "reply";
+}
+export function isSuppressed(email: string): boolean {
+  const e = String(email || "").trim().toLowerCase();
+  const dom = e.split("@")[1] || "";
+  return load().suppress.some((s) => s === e || (s.startsWith("@") && s === "@" + dom));
+}
+function addSuppressed(email: string) {
+  const e = email.trim().toLowerCase();
+  const s = load();
+  if (e && !s.suppress.includes(e)) s.suppress.push(e);
+}
+export function recordOutreach(to: string, subject: string, text: string) {
+  const s = load();
+  s.sent[to.trim().toLowerCase()] = { subject, text: text.slice(0, 4000), at: new Date().toISOString() };
+  save();
+}
+
+// --- wysyłka jako office@ ---
+function officePass() { return decryptSecret(load().settings.passEnc); }
+export function officeConfigured(): boolean { const s = load().settings; return !!(s.user && officePass()); }
+function officeTransport() {
+  const s = load().settings;
+  return nodemailer.createTransport({
+    host: process.env.INBOX_SMTP_HOST || s.smtpHost, port: Number(process.env.INBOX_SMTP_PORT) || s.smtpPort,
+    secure: process.env.INBOX_SMTP_SECURE ? process.env.INBOX_SMTP_SECURE === "true" : s.smtpPort === 465,
+    auth: { user: s.user, pass: officePass() }, connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 20000,
+  });
+}
+export async function sendAsOffice(m: { to: string; subject: string; text: string; inReplyTo?: string; references?: string }): Promise<{ ok: true; messageId: string } | { ok: false; error: string }> {
+  if (!officeConfigured()) return { ok: false, error: "not_configured" };
+  try {
+    const info = await officeTransport().sendMail({
+      from: `NovoPix <${load().settings.user}>`, to: m.to, subject: m.subject, text: m.text, replyTo: load().settings.user,
+      inReplyTo: m.inReplyTo, references: m.references,
+    });
+    return { ok: true, messageId: String(info.messageId || "") };
+  } catch (e: any) {
+    return { ok: false, error: String(e?.message || e).slice(0, 300) };
+  }
+}
+
+// --- szkic od AI ---
+const SYSTEM = `You write short e-mail replies for NovoPix, a small new UK web studio. Write ONLY the reply text, plain text, no markdown, no subject line.
+Facts you may use (nothing else): NovoPix builds and fixes websites for small businesses. Websites: Start GBP 349 (one-page site from our template, your brand and content, contact form, basic SEO) and Pro GBP 599 (up to 5 pages, forms, SEO basics, mobile-first, speed-checked), one-off, excluding VAT. Start and Pro can be ready in 5 working days from the moment we have the customer's content (text, logo, photos). Larger sites (up to 10 pages, two languages, integrations) are quoted separately and take longer. Free website check at novopix.uk. Pricing and an estimate calculator: novopix.uk/pricing/. Phone 07435 532 408 (9:00 to 16:00 UK time) but e-mail is preferred because phone is not always answered.
+Rules: reply in the language of the message. Maximum 110 words. Warm, plain, no pressure, no sales language. Never invent prices, dates, guarantees, discounts, clients, or technical facts. If you do not know something or the person asks for something not listed, say we will check and reply by e-mail. Never promise a call or meeting. Do not give legal advice. Sign as "The NovoPix team". Do not add an unsubscribe line.`;
+export async function draftReply(item: InboxItem): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  const apiKey = decryptSecret(load().settings.aiKeyEnc);
+  if (!apiKey) return { ok: false, error: "no_ai_key" };
+  const ours = load().sent[item.from.toLowerCase()];
+  const user = `${ours ? `Our earlier e-mail to them (subject: ${ours.subject}):\n${ours.text}\n\n` : ""}Their reply (subject: ${item.subject}):\n${item.text.slice(0, 3000)}\n\nWrite our reply.`;
+  try {
+    const r = await fetch(`${aiBase()}/v1/messages`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model: AI_MODEL, max_tokens: 450, system: SYSTEM, messages: [{ role: "user", content: user }] }),
+      signal: AbortSignal.timeout(45000),
+    });
+    const j: any = await r.json().catch(() => ({}));
+    if (!r.ok) return { ok: false, error: `ai_${r.status}: ${String(j?.error?.message || "").slice(0, 160)}` };
+    const text = String((j.content || []).map((c: any) => c.text || "").join("")).trim();
+    return text.length >= 10 ? { ok: true, text: text.slice(0, 1500) } : { ok: false, error: "ai_empty" };
+  } catch (e: any) {
+    return { ok: false, error: `ai_failed: ${String(e?.message || e).slice(0, 160)}` };
+  }
+}
+
+// --- odczyt skrzynki ---
+let polling = false;
+export async function pollInbox(): Promise<{ ok: boolean; added: number; error?: string }> {
+  const s = load();
+  if (polling) return { ok: false, added: 0, error: "busy" };
+  if (!officeConfigured()) return { ok: false, added: 0, error: "not_configured" };
+  polling = true;
+  let added = 0;
+  const client = new ImapFlow({
+    host: process.env.INBOX_IMAP_HOST || s.settings.imapHost, port: Number(process.env.INBOX_IMAP_PORT) || s.settings.imapPort,
+    secure: process.env.INBOX_IMAP_SECURE ? process.env.INBOX_IMAP_SECURE === "true" : s.settings.imapPort === 993,
+    auth: { user: s.settings.user, pass: officePass() }, logger: false,
+  } as any);
+  try {
+    await client.connect();
+    const lock = await client.getMailboxLock("INBOX");
+    try {
+      const max = Math.max(0, Number((client.mailbox as any)?.uidNext || 1) - 1);
+      if (!s.settings.lastUid) {
+        // pierwszy odczyt: nie przetwarzamy historii skrzynki
+        s.settings.lastUid = max;
+      } else if (max > s.settings.lastUid) {
+        for await (const msg of client.fetch(`${s.settings.lastUid + 1}:*`, { uid: true, source: true }, { uid: true })) {
+          if (msg.uid <= s.settings.lastUid) continue;
+          s.settings.lastUid = Math.max(s.settings.lastUid, msg.uid);
+          const p = await simpleParser(msg.source as Buffer);
+          const addr = (p.from?.value?.[0]?.address || "").toLowerCase();
+          if (!addr || addr.endsWith("@novopix.uk")) continue;
+          const text = stripQuoted(String(p.text || "")).slice(0, 4000);
+          const kind = classify(addr, String(p.subject || ""), String(p.text || ""), {
+            autoSubmitted: String(p.headers.get("auto-submitted") || ""), precedence: String(p.headers.get("precedence") || ""),
+          });
+          const item: InboxItem = {
+            id: crypto.randomUUID(), uid: msg.uid, from: addr, name: String(p.from?.value?.[0]?.name || ""), subject: String(p.subject || "").slice(0, 200),
+            text, messageId: String(p.messageId || ""), receivedAt: (p.date || new Date()).toISOString(),
+            status: kind === "unsubscribe" ? "unsub" : kind === "auto" ? "ignored" : "new", draft: "",
+          };
+          if (kind === "unsubscribe") addSuppressed(addr);
+          if (kind === "reply") {
+            const d = await draftReply(item);
+            if (d.ok) { item.draft = d.text; item.status = "draft"; } else item.aiError = d.error;
+          }
+          s.items.unshift(item); added++;
+          if (kind === "reply" && smtpConfigured()) {
+            void sendMail({ to: alertRecipient(), subject: `[NovoPix] Reply from ${addr}: approve in the panel`, text: `${addr} replied: "${item.subject}".\n\n${text.slice(0, 600)}\n\nOpen the panel, tab "Replies", to approve or edit the draft.` }).catch(() => {});
+          }
+        }
+      }
+    } finally { lock.release(); }
+    s.items = s.items.slice(0, 300);
+    s.settings.lastPoll = new Date().toISOString(); s.settings.lastError = null;
+    save();
+    return { ok: true, added };
+  } catch (e: any) {
+    s.settings.lastPoll = new Date().toISOString(); s.settings.lastError = String(e?.message || e).slice(0, 200);
+    save();
+    return { ok: false, added, error: s.settings.lastError || "failed" };
+  } finally {
+    polling = false;
+    try { await client.logout(); } catch { /* ignore */ }
+  }
+}
+
+let timer: NodeJS.Timeout | null = null;
+export function startInbox() {
+  if (timer) return;
+  const every = Number(process.env.INBOX_POLL_MS) || 5 * 60 * 1000;
+  const tick = () => { if (load().settings.enabled) void pollInbox().catch(() => {}); };
+  setTimeout(tick, 30000).unref?.();
+  timer = setInterval(tick, every);
+  timer.unref?.();
+}
+
+const pub = () => {
+  const s = load();
+  return {
+    enabled: s.settings.enabled, user: s.settings.user, hasPassword: !!s.settings.passEnc, hasAiKey: !!s.settings.aiKeyEnc, canEncrypt: !!key(),
+    lastPoll: s.settings.lastPoll, lastError: s.settings.lastError, suppressed: s.suppress.length,
+  };
+};
+
+export function registerInboxRoutes(app: Express) {
+  app.get("/api/inbox", requireAgencyAuth, (_req, res) => res.json({ settings: pub(), items: load().items.slice(0, 60) }));
+  app.post("/api/inbox/settings", requireAgencyAuth, (req, res) => {
+    const b: any = req.body || {};
+    const s = load().settings;
+    try {
+      if (typeof b.pass === "string" && b.pass.trim()) s.passEnc = encryptSecret(b.pass.trim());
+      if (typeof b.aiKey === "string" && b.aiKey.trim()) s.aiKeyEnc = encryptSecret(b.aiKey.trim());
+    } catch { return res.status(503).json({ error: "Brak klucza szyfrowania na serwerze (INTERNAL_TOKEN)." }); }
+    if (typeof b.user === "string" && /^[a-z0-9._-]+@novopix\.uk$/i.test(b.user.trim())) s.user = b.user.trim().toLowerCase();
+    if (typeof b.enabled === "boolean") s.enabled = b.enabled;
+    if (b.resetCursor) s.lastUid = 0;
+    save();
+    res.json({ settings: pub() });
+  });
+  app.post("/api/inbox/poll", requireAgencyAuth, async (_req, res) => { res.json({ result: await pollInbox(), settings: pub(), items: load().items.slice(0, 60) }); });
+  app.post("/api/inbox/:id/redraft", requireAgencyAuth, async (req, res) => {
+    const it = load().items.find((x) => x.id === req.params.id);
+    if (!it || it.status === "sent" || it.status === "unsub") return res.status(404).json({ error: "Not found" });
+    const d = await draftReply(it);
+    if (d.ok) { it.draft = d.text; it.status = "draft"; it.aiError = undefined; } else it.aiError = d.error;
+    save();
+    res.json({ item: it });
+  });
+  app.post("/api/inbox/:id/send", requireAgencyAuth, async (req, res) => {
+    const it = load().items.find((x) => x.id === req.params.id);
+    if (!it || it.status === "sent" || it.status === "unsub" || it.status === "ignored") return res.status(404).json({ error: "Not found" });
+    const text = String((req.body || {}).text || "").trim();
+    if (text.length < 5 || text.length > 4000) return res.status(422).json({ error: "Treść 5–4000 znaków." });
+    if (isSuppressed(it.from)) return res.status(409).json({ error: "Ten adres jest na liście wypisanych." });
+    const out = await sendAsOffice({ to: it.from, subject: /^re:/i.test(it.subject) ? it.subject : `Re: ${it.subject}`, text, inReplyTo: it.messageId || undefined, references: it.messageId || undefined });
+    if (!out.ok) return res.status(502).json({ error: `Nie wysłano: ${out.error}` });
+    it.status = "sent"; it.sentAt = new Date().toISOString(); it.finalText = text;
+    save();
+    res.json({ item: it });
+  });
+  app.post("/api/inbox/:id/reject", requireAgencyAuth, (req, res) => {
+    const it = load().items.find((x) => x.id === req.params.id);
+    if (!it || it.status === "sent") return res.status(404).json({ error: "Not found" });
+    it.status = "rejected"; save();
+    res.json({ item: it });
+  });
+  app.post("/api/inbox/suppress", requireAgencyAuth, (req, res) => {
+    const e = String((req.body || {}).email || "").trim().toLowerCase();
+    if (!/^@?[^\s@]+(@[^\s@]+)?\.[a-z]{2,}$/.test(e)) return res.status(422).json({ error: "Zły adres." });
+    addSuppressed(e); save();
+    res.json({ settings: pub() });
+  });
+}
+
+export function _resetInboxForTests() { state = null; polling = false; }

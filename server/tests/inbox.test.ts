@@ -1,0 +1,84 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import net from "node:net";
+import fs from "fs";
+import os from "os";
+import path from "path";
+
+process.env.INTERNAL_TOKEN = "t".repeat(40);
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "inbox-"));
+
+test("inbox: stripQuoted, classify, encryption", async () => {
+  const m = await import("../inbox");
+  assert.equal(m.stripQuoted("Hello there\n> old text\nmore"), "Hello there");
+  assert.equal(m.stripQuoted("Thanks!\nOn Mon, 1 Dec 2026 at 10:00, NovoPix <x@y.z> wrote:\n> hi"), "Thanks!");
+  assert.equal(m.classify("a@b.co", "Re: note", "No thanks, please remove us."), "unsubscribe");
+  assert.equal(m.classify("a@b.co", "Re: note", "Hi, can you tell me the price?\n> No thanks"), "reply");
+  assert.equal(m.classify("mailer-daemon@x.com", "Undeliverable", "x"), "auto");
+  assert.equal(m.classify("a@b.co", "Automatic reply: away", "I am away"), "auto");
+  assert.equal(m.classify("a@b.co", "Re", "hello", { autoSubmitted: "auto-replied" }), "auto");
+  const e = m.encryptSecret("s3cret!");
+  assert.ok(!e.includes("s3cret"));
+  assert.equal(m.decryptSecret(e), "s3cret!");
+  const parts = e.split(":"); parts[2] = (parts[2][0] === "A" ? "B" : "A") + parts[2].slice(1);
+  assert.equal(m.decryptSecret(parts.join(":")), "");
+});
+
+test("inbox: AI draft, approved send as office, suppression", async () => {
+  const m = await import("../inbox");
+  // fake Anthropic
+  let seenBody: any = null;
+  const ai = http.createServer((req, res) => {
+    let b = ""; req.on("data", (d) => (b += d));
+    req.on("end", () => { seenBody = JSON.parse(b); res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ content: [{ type: "text", text: "Hello, thanks for your reply. Start is GBP 349 ex VAT.\n\nThe NovoPix team" }] })); });
+  });
+  await new Promise<void>((r) => ai.listen(0, "127.0.0.1", r));
+  process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${(ai.address() as any).port}`;
+  // fake SMTP
+  const mails: string[] = [];
+  const smtp = net.createServer((sock) => {
+    let data = false, buf = "";
+    sock.write("220 fake ESMTP\r\n");
+    sock.on("data", (d) => {
+      buf += d.toString();
+      if (data) { if (buf.includes("\r\n.\r\n")) { mails.push(buf); buf = ""; data = false; sock.write("250 queued\r\n"); } return; }
+      for (const line of buf.split("\r\n").filter(Boolean)) {
+        const u = line.toUpperCase();
+        if (u.startsWith("EHLO")) sock.write("250-fake\r\n250 AUTH PLAIN LOGIN\r\n");
+        else if (u.startsWith("AUTH")) sock.write("235 ok\r\n");
+        else if (u === "DATA") { data = true; sock.write("354 go\r\n"); }
+        else if (u === "QUIT") sock.end("221 bye\r\n");
+        else sock.write("250 ok\r\n");
+      }
+      if (!data) buf = "";
+    });
+  });
+  await new Promise<void>((r) => smtp.listen(0, "127.0.0.1", r));
+  process.env.INBOX_SMTP_HOST = "127.0.0.1";
+  process.env.INBOX_SMTP_PORT = String((smtp.address() as any).port);
+  process.env.INBOX_SMTP_SECURE = "false";
+  fs.writeFileSync(path.join(process.env.DATA_DIR!, "inbox-state.json"), JSON.stringify({
+    settings: { enabled: true, user: "office@novopix.uk", passEnc: m.encryptSecret("pw"), aiKeyEnc: m.encryptSecret("sk-test"), imapHost: "x", imapPort: 993, smtpHost: "x", smtpPort: 465, lastPoll: null, lastError: null, lastUid: 5 },
+    suppress: ["gone@firm.co.uk"], items: [], sent: { "owner@firm.co.uk": { subject: "A quick note", text: "Our first mail", at: "2026-11-29T00:00:00Z" } },
+  }));
+  m._resetInboxForTests();
+  assert.equal(m.officeConfigured(), true);
+  assert.equal(m.isSuppressed("GONE@firm.co.uk"), true);
+  assert.equal(m.isSuppressed("other@firm.co.uk"), false);
+
+  const item = { id: "1", uid: 6, from: "owner@firm.co.uk", name: "Owner", subject: "Re: A quick note", text: "How much is a site?", messageId: "<abc@firm>", receivedAt: new Date().toISOString(), status: "new" as const, draft: "" };
+  const d = await m.draftReply(item);
+  assert.equal(d.ok, true);
+  assert.match(seenBody.messages[0].content, /Our earlier e-mail/);
+  assert.match(seenBody.messages[0].content, /How much is a site/);
+  assert.match(seenBody.system, /Never invent prices/);
+
+  const s = await m.sendAsOffice({ to: "owner@firm.co.uk", subject: "Re: A quick note", text: "Thanks!\n\nThe NovoPix team", inReplyTo: "<abc@firm>" });
+  assert.equal(s.ok, true);
+  assert.equal(mails.length, 1);
+  assert.match(mails[0], /From: NovoPix <office@novopix\.uk>/);
+  assert.match(mails[0], /To: owner@firm\.co\.uk/);
+  assert.match(mails[0], /In-Reply-To: <abc@firm>/);
+  ai.close(); smtp.close();
+});

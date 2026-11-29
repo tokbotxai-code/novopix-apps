@@ -29,6 +29,7 @@ const PackagesTab = lazy(() => import("./tabs/PackagesTab"));
 const RoiCalculatorTab = lazy(() => import("./tabs/RoiCalculatorTab"));
 const MonitoringTab = lazy(() => import("./tabs/MonitoringTab"));
 const StatusTab = lazy(() => import("./tabs/StatusTab"));
+const RepliesTab = lazy(() => import("./tabs/RepliesTab"));
 const StatsTab = lazy(() => import("./tabs/StatsTab"));
 const FullReviewTab = lazy(() => import("./tabs/FullReviewTab"));
 const FullReportPage = lazy(() => import("./tabs/FullReportPage"));
@@ -192,15 +193,15 @@ export default function App() {
             </div>
             <nav className={`space-y-0.5 ${isPublicMode && !hasScan ? "hidden" : ""}`}>
               {(() => {
-                const gOf = (id: string) => (["monitoring", "status", "stats", "statistics"].includes(id) ? 2 : ["roi-calculator", "packages", "reports", "crm", "bulk"].includes(id) ? 1 : 0);
-                const SECONDARY = ["compare", "webscore", "diagnostics", "accessibility", "checklist", "bulk", "packages", "stats"];
+                const gOf = (id: string) => (["monitoring", "status", "stats", "statistics", "replies"].includes(id) ? 2 : ["roi-calculator", "packages", "reports", "crm", "bulk"].includes(id) ? 1 : 0);
+                const SECONDARY = ["compare", "webscore", "diagnostics", "accessibility", "checklist", "bulk", "packages", "stats", "replies"];
                 const open = isPublicMode || isClientLinkLocked || workspaceTabs.length <= 10 || moreOpen || SECONDARY.includes(activeTab);
                 return [...workspaceTabs].sort((x, y) => gOf(x.id) - gOf(y.id)).filter((t) => open || !SECONDARY.includes(t.id));
               })().map((item, idx, arr) => {
                 const IconComponent = item.icon;
                 const isActive = activeTab === item.id || (item.id === "fullreport" && activeTab === "overview");
                 const grp = (id: string) =>
-                  ["monitoring", "status", "stats", "statistics"].includes(id) ? "ops"
+                  ["monitoring", "status", "stats", "statistics", "replies"].includes(id) ? "ops"
                   : ["roi-calculator", "packages", "reports", "crm", "bulk"].includes(id) ? "sales" : "audit";
                 const g = grp(item.id);
                 const showGroup = idx === 0 || grp(arr[idx - 1].id) !== g;
@@ -236,7 +237,7 @@ export default function App() {
                 <button
                   onClick={() => setMoreOpen((v) => !v)}
                   className="w-full mt-2 px-3 py-2 rounded-xl text-[11px] font-bold text-[#8fd8ff] hover:bg-[#103247] cursor-pointer text-left"
-                  aria-expanded={moreOpen || ["compare", "webscore", "diagnostics", "accessibility", "checklist", "bulk", "packages", "stats"].includes(activeTab)}
+                  aria-expanded={moreOpen || ["compare", "webscore", "diagnostics", "accessibility", "checklist", "bulk", "packages", "stats", "replies"].includes(activeTab)}
                 >
                   {moreOpen ? (isPolish ? "Mniej narzędzi ▴" : "Fewer tools ▴") : isPolish ? "Więcej narzędzi ▾" : "More tools ▾"}
                 </button>
@@ -791,6 +792,16 @@ export default function App() {
           {shownTab === "fullreview" && viewMode === "agency" && (
             <Suspense fallback={<TabFallback isPolish={isPolish} />}>
               {agencyToken ? <FullReviewTab ctx={agencyCtx} initialUrl={urlInput} /> : (
+                <button type="button" onClick={() => setIsPinModalOpen(true)} className="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold cursor-pointer">
+                  {isPolish ? "Zaloguj kodem PIN" : "Log in with PIN"}
+                </button>
+              )}
+            </Suspense>
+          )}
+
+          {shownTab === "replies" && viewMode === "agency" && (
+            <Suspense fallback={<TabFallback isPolish={isPolish} />}>
+              {agencyToken ? <RepliesTab ctx={agencyCtx} /> : (
                 <button type="button" onClick={() => setIsPinModalOpen(true)} className="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold cursor-pointer">
                   {isPolish ? "Zaloguj kodem PIN" : "Log in with PIN"}
                 </button>

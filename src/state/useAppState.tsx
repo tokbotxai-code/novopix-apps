@@ -1,4 +1,4 @@
-import { Activity, Bell, Bot, Briefcase, Package, Calculator, Check, CheckCircle2, Copy, Eye, Layers, LayoutDashboard, ListOrdered, Lock, Scale, Search, Share2, TrendingUp, Zap } from "lucide-react";
+import { Activity, Bell, Inbox, Bot, Briefcase, Package, Calculator, Check, CheckCircle2, Copy, Eye, Layers, LayoutDashboard, ListOrdered, Lock, Scale, Search, Share2, TrendingUp, Zap } from "lucide-react";
 import { AgencyClient, AiAdvisorData, AuditReport, DEFAULT_SCOPE_TASKS, EMPTY_AUDIT, EMPTY_LIVE_SEO, LiveSeoInspection, MonitoredDomain, ScopeTaskItem, buildDynamicAuditArtifacts } from "../scannerTypes";
 import { AgencyCtx } from "../agencyTypes";
 import { copyText } from "../utils/clipboard";
@@ -385,7 +385,7 @@ export function useAppState() {
 
   // Prevent client view from staying on internal agency tabs
   useEffect(() => {
-    if (viewMode === "client" && (activeTab === "crm" || activeTab === "monitoring" || activeTab === "bulk" || activeTab === "packages" || activeTab === "status" || activeTab === "stats")) {
+    if (viewMode === "client" && (activeTab === "crm" || activeTab === "monitoring" || activeTab === "bulk" || activeTab === "packages" || activeTab === "status" || activeTab === "stats" || activeTab === "replies")) {
       setActiveTab("overview");
     }
   }, [viewMode, activeTab]);
@@ -1454,6 +1454,7 @@ export function useAppState() {
     { id: "monitoring", label: isPolish ? "Monitoring 24/7 (Retainer)" : "24/7 Monitoring", short: "Monitoring 24/7", icon: Bell, highlight: true, agencyOnly: true },
     { id: "status", label: isPolish ? "Status usług" : "Service status", short: isPolish ? "Status usług" : "Status", icon: Activity, agencyOnly: true },
     { id: "fullreview", label: isPolish ? "Pełny przegląd domeny" : "Full domain review", short: isPolish ? "Przegląd domeny" : "Domain review", icon: Search, agencyOnly: true },
+    { id: "replies", label: isPolish ? "Odpowiedzi na oferty" : "Replies to offers", short: isPolish ? "Odpowiedzi" : "Replies", icon: Inbox, agencyOnly: true },
     { id: "stats", label: isPolish ? "Statystyki odwiedzin" : "Visit statistics", short: isPolish ? "Statystyki" : "Statistics", icon: TrendingUp, agencyOnly: true },
     { id: "crm", label: isPolish ? "Panel Agencji (CRM)" : "Agency CRM", short: isPolish ? "Panel Agencji" : "Agency CRM", icon: Briefcase, highlight: true, agencyOnly: true },
     { id: "bulk", label: isPolish ? "Skan wielu stron i leady" : "Bulk scan & leads", short: isPolish ? "Leady" : "Leads", icon: ListOrdered, highlight: true, agencyOnly: true },
@@ -1572,7 +1573,7 @@ export function useAppState() {
   const roiAllowed = !isPublicMode && viewMode === "agency" && !!agencyToken;
   const effectiveTab0 = activeTab === "roi-calculator" && !roiAllowed ? "overview" : activeTab;
   const effectiveTab = roiAllowed && effectiveTab0 === "overview" ? "fullreport" : effectiveTab0;
-  const shownTab = !hasScan && !["roi-calculator", "monitoring", "crm", "bulk", "packages", "status", "stats", "fullreview"].includes(effectiveTab) ? "empty-state" : effectiveTab;
+  const shownTab = !hasScan && !["roi-calculator", "monitoring", "crm", "bulk", "packages", "status", "stats", "replies", "fullreview"].includes(effectiveTab) ? "empty-state" : effectiveTab;
 
   const pageWeight = currentReport.pageWeight || { totalKb: 0, requestCount: 0, jsKb: 0, imagesKb: 0, cssKb: 0, fontsKb: 0, serverResponseMs: 0, thirdPartyBlockingMs: 0 };
 

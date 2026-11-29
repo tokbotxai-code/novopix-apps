@@ -43,6 +43,7 @@ import { buildReportPdf } from "./server/pdfReport";
 import { hostOf } from "./server/resultPage";
 import { sendMail, alertRecipient } from "./server/mailer";
 import { registerOutreach } from "./server/outreach";
+import { registerInboxRoutes, startInbox } from "./server/inbox";
 import { registerAgencyOfferRoutes } from "./server/routes/agencyOffers";
 import { registerAgencyBulkRoutes } from "./server/routes/agencyBulk";
 import { registerHitEndpoint, registerStatsRoutes, recordHit, setEventSink, trackEvent, scanEventName } from "./server/stats";
@@ -171,6 +172,8 @@ if (APP_MODE === "agency") {
   registerAgencyOfferRoutes(app);
   registerAgencyBulkRoutes(app);
   registerAgencyStatusRoutes(app);
+  registerInboxRoutes(app);
+  startInbox();
   registerFullReview(app);
   registerAgencyTools(app);
   registerPanelFunnel(app, requireInternal);
