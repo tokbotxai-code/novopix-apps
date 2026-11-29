@@ -111,3 +111,13 @@ test("templateDraft gives a neutral reply in the sender's language", async () =>
   assert.match(templateDraft(base), /Kind regards/);
   assert.match(templateDraft({ ...base, text: "Dzień dobry, ile to kosztuje?" }), /Pozdrawiamy/);
 });
+
+test("saved Gemini keys are stored encrypted and used per purpose", async () => {
+  const m = await import("../inbox");
+  const r = m.saveGeminiKeys({ chat: "AQ.chatkey_0123456789abcdefghij", mail: "AQ.mailkey_0123456789abcdefghij", });
+  assert.deepEqual(r, { chat: true, mail: true });
+  assert.equal(m.chatGeminiKey(), "AQ.chatkey_0123456789abcdefghij");
+  assert.equal(m.mailGeminiKey(), "AQ.mailkey_0123456789abcdefghij");
+  assert.equal(m.saveGeminiKeys({ chat: "bad key with spaces" }).chat, true); // invalid value ignored, earlier key kept
+  assert.equal(m.chatGeminiKey(), "AQ.chatkey_0123456789abcdefghij");
+});

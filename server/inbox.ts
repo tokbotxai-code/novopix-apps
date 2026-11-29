@@ -18,7 +18,7 @@ export interface InboxItem {
   receivedAt: string; status: ItemStatus; draft: string; aiError?: string; sentAt?: string; finalText?: string;
 }
 interface Settings {
-  enabled: boolean; user: string; passEnc: string; aiKeyEnc: string;
+  enabled: boolean; user: string; passEnc: string; aiKeyEnc: string; gemMailEnc?: string; gemChatEnc?: string;
   imapHost: string; imapPort: number; smtpHost: string; smtpPort: number;
   lastPoll: string | null; lastError: string | null; lastUid: number;
 }
@@ -115,6 +115,17 @@ export function recordOutreach(to: string, subject: string, text: string) {
 }
 
 // --- wysyłka jako office@ ---
+// Gemini keys saved from the owner (encrypted at rest); fall back to the server's GEMINI_API_KEY.
+export function mailGeminiKey(): string { return decryptSecret(load().settings.gemMailEnc || "") || String(process.env.GEMINI_API_KEY || ""); }
+export function chatGeminiKey(): string { return decryptSecret(load().settings.gemChatEnc || "") || String(process.env.GEMINI_API_KEY || ""); }
+export function saveGeminiKeys(k: { chat?: string; mail?: string }): { chat: boolean; mail: boolean } {
+  const s = load().settings;
+  const ok = (v?: string) => typeof v === "string" && /^[\w.\-]{20,200}$/.test(v.trim());
+  if (ok(k.chat)) s.gemChatEnc = encryptSecret(k.chat!.trim());
+  if (ok(k.mail)) s.gemMailEnc = encryptSecret(k.mail!.trim());
+  save();
+  return { chat: !!s.gemChatEnc, mail: !!s.gemMailEnc };
+}
 function officePass() { return decryptSecret(load().settings.passEnc); }
 export function officeConfigured(): boolean { const s = load().settings; return !!(s.user && officePass()); }
 function officeTransport() {
@@ -149,7 +160,7 @@ function draftPrompt(item: InboxItem): string {
 async function draftWithGemini(prompt: string): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
   try {
     const ai = new GoogleGenAI({
-      apiKey: String(process.env.GEMINI_API_KEY),
+      apiKey: mailGeminiKey(),
       httpOptions: { headers: { "User-Agent": "aistudio-build" }, ...(process.env.GEMINI_BASE_URL ? { baseUrl: process.env.GEMINI_BASE_URL } : {}) },
     });
     const r: any = await ai.models.generateContent({
@@ -172,13 +183,13 @@ export function templateDraft(item: InboxItem): string {
 }
 export function aiProvider(): "anthropic" | "gemini" | "none" {
   if (decryptSecret(load().settings.aiKeyEnc)) return "anthropic";
-  return process.env.GEMINI_API_KEY ? "gemini" : "none";
+  return mailGeminiKey() ? "gemini" : "none";
 }
 export async function draftReply(item: InboxItem): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
   const apiKey = decryptSecret(load().settings.aiKeyEnc);
   const user = draftPrompt(item);
   if (!apiKey) {
-    if (!process.env.GEMINI_API_KEY) return { ok: false, error: "no_ai_key" };
+    if (!mailGeminiKey()) return { ok: false, error: "no_ai_key" };
     const g = await draftWithGemini(user);
     return g.ok ? g : { ok: true, text: templateDraft(item) }; // quota or outage: neutral template instead of nothing
   }

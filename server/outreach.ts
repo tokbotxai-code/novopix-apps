@@ -2,7 +2,7 @@ import crypto from "crypto";
 import type { Express, Request, Response } from "express";
 import { sendMail, smtpConfigured, smtpFrom } from "./mailer";
 import { checkRateLimit } from "./security";
-import { isSuppressed, officeConfigured, recordOutreach, lastSentAtMs, sendAsOffice, sentLastHourCount, sentTodayCount, wasSentTo } from "./inbox";
+import { saveGeminiKeys, isSuppressed, officeConfigured, recordOutreach, lastSentAtMs, sendAsOffice, sentLastHourCount, sentTodayCount, wasSentTo } from "./inbox";
 
 // Sender for a few hand-checked business offers (decision of the owner, 29.11). Protected by a secret token; only its SHA-256 is stored here.
 // Limits: 20 messages per UTC day, 6 per hour, at least 3 minutes apart, one message per recipient per process lifetime, recipients outside novopix.uk only.
@@ -30,6 +30,12 @@ function gate(req: Request, res: Response): boolean {
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function registerOutreach(app: Express) {
+  // Owner-supplied Gemini keys (one for the website chat, one for e-mail drafts). Stored encrypted; never returned.
+  app.post("/api/outreach/keys", (req, res) => {
+    if (!gate(req, res)) return;
+    const b: any = req.body || {};
+    res.json({ ok: true, saved: saveGeminiKeys({ chat: b.chat, mail: b.mail }) });
+  });
   // Zapis wcześniejszej wysyłki (bez wysyłania), żeby nie dublować i żeby AI znało kontekst.
   app.post("/api/outreach/note", (req, res) => {
     if (!gate(req, res)) return;

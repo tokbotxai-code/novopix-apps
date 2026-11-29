@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { GoogleGenAI } from "@google/genai";
 import { checkRateLimit } from "./security";
+import { chatGeminiKey } from "./inbox";
 
 // Public website chat assistant (novopix.uk). Answers only from the fact sheet below; anything else goes to the contact form / e-mail.
 const ORIGINS = new Set(["https://novopix.uk", "https://www.novopix.uk"]);
@@ -107,10 +108,10 @@ export function registerChat(app: Express) {
     }
     const msgs = cleanMessages(req.body?.messages);
     if (!msgs) return res.status(422).json({ ok: false, error: "bad_input" });
-    if (!process.env.GEMINI_API_KEY) return res.status(503).json({ ok: false, error: "unavailable" });
+    if (!chatGeminiKey()) { const fb0 = fallbackAnswer(msgs[msgs.length - 1].text, detectLang(msgs[msgs.length - 1].text, String(req.body?.lang || "en"))); if (fb0) return res.json({ ok: true, reply: fb0, fallback: true }); } if (!chatGeminiKey()) return res.status(503).json({ ok: false, error: "unavailable" });
     const attempt = async (model = process.env.GEMINI_MODEL || "gemini-3.5-flash"): Promise<string> => {
       const ai = new GoogleGenAI({
-        apiKey: String(process.env.GEMINI_API_KEY),
+        apiKey: chatGeminiKey(),
         httpOptions: { headers: { "User-Agent": "aistudio-build" }, ...(process.env.GEMINI_BASE_URL ? { baseUrl: process.env.GEMINI_BASE_URL } : {}) },
       } as any);
       const r: any = await Promise.race([
