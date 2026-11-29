@@ -66,3 +66,8 @@ Właściciel (Polak, pracuje na telefonie) chce krótkich raportów po polsku: t
 - Gdy jest lista zadań (np. top 50 pomysłów), po skończeniu jednej pozycji **od razu zaczynasz następną**, bez zatrzymywania się na raport i bez czekania na odpowiedź. Raport dajesz dopiero po całej liście albo gdy coś blokuje tylko właściciela (konto, klucz, płatność, kliknięcie w panelu).
 - Odpowiedź kończąca turę = praca stoi, więc nie kończ jej, dopóki zostają pozycje do zrobienia. Przy limicie 5 h ustaw `send_later` na odnowienie i wznów od miejsca, w którym stanąłeś.
 - Każda pozycja nadal wchodzi dopiero po sprawdzeniu w przeglądarce i na żywo; tempo nie obniża jakości.
+
+## Wysyłka ofert do firm (od 29.11, decyzja właściciela: ma iść sama)
+- Oferty wychodzą z panelu na VPS (SMTP konta `contact@novopix.uk`; hosting strony blokuje SMTP): `POST https://panel.novopix.uk/api/outreach/send` z nagłówkiem `x-outreach-token`, JSON `{to, subject, text, replyTo}`. Sprawdzenie stanu: `GET /api/outreach/status`. W repo jest tylko SHA-256 tokena (`server/outreach.ts`); token trzymamy w scratchpadzie sesji, nigdy w repo ani czacie. Gdy go brak: wygeneruj nowy (`secrets.token_hex(24)`), podmień hash w `server/outreach.ts`, wdróż.
+- Limity w kodzie: 10 wiadomości na dobę (UTC), jedna na adres, odbiorcy spoza `novopix.uk`. Spacemail nie pozwala podpisać się `office@` przy logowaniu na `contact@`, więc nadawcą jest `contact@`, a `Reply-To` to `office@novopix.uk`.
+- Zasady: tylko spółki Ltd z publicznym adresem firmowym na własnej stronie (sprawdzone w Companies House), każdy mail z prawdziwą, sprawdzoną w przeglądarce uwagą o ich stronie, bez namawiania, z prośbą o kontakt e-mailem i prostym wypisem („no thanks”). Odpowiedzi „no thanks” respektujemy na stałe.
