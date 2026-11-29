@@ -8,7 +8,7 @@ interface Item {
   status: "new" | "draft" | "sent" | "rejected" | "unsub" | "ignored"; draft: string; aiError?: string; sentAt?: string; finalText?: string;
 }
 interface Settings {
-  enabled: boolean; user: string; hasPassword: boolean; hasAiKey: boolean; canEncrypt: boolean;
+  enabled: boolean; user: string; hasPassword: boolean; hasAiKey: boolean; aiProvider: "anthropic" | "gemini" | "none"; canEncrypt: boolean;
   lastPoll: string | null; lastError: string | null; suppressed: number;
 }
 
@@ -92,13 +92,17 @@ export default function RepliesTab({ ctx }: { ctx: AgencyCtx }) {
         {settings && !settings.canEncrypt && (
           <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2">{pl ? "Serwer nie ma klucza szyfrowania, więc nie zapisze haseł." : "The server has no encryption key, so it cannot store secrets."}</p>
         )}
+        <p className="text-xs font-bold text-slate-700">
+          {pl ? "Szkice pisze: " : "Drafts are written by: "}
+          {settings?.aiProvider === "gemini" ? (pl ? "Gemini (klucz z serwera, nic nie wpisujesz)" : "Gemini (server key, nothing to enter)") : settings?.aiProvider === "anthropic" ? "Anthropic" : (pl ? "brak AI: wpisz klucz poniżej" : "no AI: enter a key below")}
+        </p>
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="text-xs font-bold text-slate-700 space-y-1 block">
             {pl ? "Hasło skrzynki office@novopix.uk" : "Password of office@novopix.uk"} {settings?.hasPassword && <span className="font-normal text-emerald-700">({pl ? "zapisane" : "saved"})</span>}
             <input type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder={settings?.hasPassword ? "••••••••" : ""} className="w-full border border-slate-300 rounded-lg p-2 text-sm font-normal" />
           </label>
           <label className="text-xs font-bold text-slate-700 space-y-1 block">
-            {pl ? "Klucz API do AI (Anthropic)" : "AI API key (Anthropic)"} {settings?.hasAiKey && <span className="font-normal text-emerald-700">({pl ? "zapisany" : "saved"})</span>}
+            {pl ? "Własny klucz AI (Anthropic), opcjonalnie" : "Own AI key (Anthropic), optional"} {settings?.hasAiKey && <span className="font-normal text-emerald-700">({pl ? "zapisany" : "saved"})</span>}
             <input type="password" autoComplete="new-password" value={aiKey} onChange={(e) => setAiKey(e.target.value)} placeholder={settings?.hasAiKey ? "••••••••" : "sk-ant-…"} className="w-full border border-slate-300 rounded-lg p-2 text-sm font-normal" />
           </label>
         </div>

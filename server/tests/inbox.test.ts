@@ -82,3 +82,25 @@ test("inbox: AI draft, approved send as office, suppression", async () => {
   assert.match(mails[0], /In-Reply-To: <abc@firm>/);
   ai.close(); smtp.close();
 });
+
+test("inbox: draft falls back to the server Gemini key when no own key is saved", async () => {
+  const m = await import("../inbox");
+  let called = "";
+  const g = http.createServer((req, res) => {
+    let b = ""; req.on("data", (d) => (b += d));
+    req.on("end", () => { called = req.url || ""; res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: "Hello Sam, thanks for your reply. We will check and write back by e-mail.\n\nThe NovoPix team" }] }, finishReason: "STOP" }] })); });
+  });
+  await new Promise<void>((r) => g.listen(0, "127.0.0.1", r));
+  process.env.GEMINI_API_KEY = "gem-test";
+  process.env.GEMINI_BASE_URL = `http://127.0.0.1:${(g.address() as any).port}`;
+  fs.writeFileSync(path.join(process.env.DATA_DIR!, "inbox-state.json"), JSON.stringify({
+    settings: { enabled: true, user: "office@novopix.uk", passEnc: m.encryptSecret("pw"), aiKeyEnc: "", imapHost: "x", imapPort: 993, smtpHost: "x", smtpPort: 465, lastPoll: null, lastError: null, lastUid: 5 },
+    suppress: [], items: [], sent: {},
+  }));
+  m._resetInboxForTests();
+  assert.equal(m.aiProvider(), "gemini");
+  const d = await m.draftReply({ id: "2", uid: 7, from: "a@firm.co.uk", name: "", subject: "Re: x", text: "Do you do e-commerce?", messageId: "<z@f>", receivedAt: new Date().toISOString(), status: "new", draft: "" });
+  assert.equal(d.ok, true);
+  assert.match(called, /generateContent/);
+  g.close();
+});

@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import type { Express } from "express";
 import nodemailer from "nodemailer";
+import { GoogleGenAI } from "@google/genai";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import { requireAgencyAuth } from "./security";
@@ -139,11 +140,35 @@ export async function sendAsOffice(m: { to: string; subject: string; text: strin
 const SYSTEM = `You write short e-mail replies for NovoPix, a small new UK web studio. Write ONLY the reply text, plain text, no markdown, no subject line.
 Facts you may use (nothing else): NovoPix builds and fixes websites for small businesses. Websites: Start GBP 349 (one-page site from our template, your brand and content, contact form, basic SEO) and Pro GBP 599 (up to 5 pages, forms, SEO basics, mobile-first, speed-checked), one-off, excluding VAT. Start and Pro can be ready in 5 working days from the moment we have the customer's content (text, logo, photos). Larger sites (up to 10 pages, two languages, integrations) are quoted separately and take longer. Free website check at novopix.uk. Pricing and an estimate calculator: novopix.uk/pricing/. Phone 07435 532 408 (9:00 to 16:00 UK time) but e-mail is preferred because phone is not always answered.
 Rules: reply in the language of the message. Maximum 110 words. Warm, plain, no pressure, no sales language. Never invent prices, dates, guarantees, discounts, clients, or technical facts. If you do not know something or the person asks for something not listed, say we will check and reply by e-mail. Never promise a call or meeting. Do not give legal advice. Sign as "The NovoPix team". Do not add an unsubscribe line.`;
+function draftPrompt(item: InboxItem): string {
+  const ours = load().sent[item.from.toLowerCase()];
+  return `${ours ? `Our earlier e-mail to them (subject: ${ours.subject}):\n${ours.text}\n\n` : ""}Their reply (subject: ${item.subject}):\n${item.text.slice(0, 3000)}\n\nWrite our reply.`;
+}
+async function draftWithGemini(prompt: string): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  try {
+    const ai = new GoogleGenAI({
+      apiKey: String(process.env.GEMINI_API_KEY),
+      httpOptions: { headers: { "User-Agent": "aistudio-build" }, ...(process.env.GEMINI_BASE_URL ? { baseUrl: process.env.GEMINI_BASE_URL } : {}) },
+    });
+    const r: any = await ai.models.generateContent({
+      model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
+      contents: prompt,
+      config: { systemInstruction: SYSTEM, maxOutputTokens: 600, temperature: 0.4 },
+    });
+    const text = String(r?.text || "").trim();
+    return text.length >= 10 ? { ok: true, text: text.slice(0, 1500) } : { ok: false, error: "ai_empty" };
+  } catch (e: any) {
+    return { ok: false, error: `gemini_failed: ${String(e?.message || e).slice(0, 160)}` };
+  }
+}
+export function aiProvider(): "anthropic" | "gemini" | "none" {
+  if (decryptSecret(load().settings.aiKeyEnc)) return "anthropic";
+  return process.env.GEMINI_API_KEY ? "gemini" : "none";
+}
 export async function draftReply(item: InboxItem): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
   const apiKey = decryptSecret(load().settings.aiKeyEnc);
-  if (!apiKey) return { ok: false, error: "no_ai_key" };
-  const ours = load().sent[item.from.toLowerCase()];
-  const user = `${ours ? `Our earlier e-mail to them (subject: ${ours.subject}):\n${ours.text}\n\n` : ""}Their reply (subject: ${item.subject}):\n${item.text.slice(0, 3000)}\n\nWrite our reply.`;
+  const user = draftPrompt(item);
+  if (!apiKey) return process.env.GEMINI_API_KEY ? draftWithGemini(user) : { ok: false, error: "no_ai_key" };
   try {
     const r = await fetch(`${aiBase()}/v1/messages`, {
       method: "POST",
@@ -236,7 +261,7 @@ export function startInbox() {
 const pub = () => {
   const s = load();
   return {
-    enabled: s.settings.enabled, user: s.settings.user, hasPassword: !!s.settings.passEnc, hasAiKey: !!s.settings.aiKeyEnc, canEncrypt: !!key(),
+    enabled: s.settings.enabled, user: s.settings.user, hasPassword: !!s.settings.passEnc, hasAiKey: !!s.settings.aiKeyEnc, aiProvider: aiProvider(), canEncrypt: !!key(),
     lastPoll: s.settings.lastPoll, lastError: s.settings.lastError, suppressed: s.suppress.length,
   };
 };
