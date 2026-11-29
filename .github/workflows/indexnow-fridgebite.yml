@@ -1,5 +1,6 @@
 name: indexnow-fridgebite
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ['fridgebite/dist/sitemap.xml']
