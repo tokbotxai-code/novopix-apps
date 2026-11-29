@@ -39,6 +39,40 @@ export function plain(t: string): string {
   return t.replace(/\*\*/g, "").replace(/^\s*[*•]\s+/gm, "- ").replace(/^#+\s*/gm, "").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+
+// Offline answers: used when the AI service is out of quota or down, so the chat still answers the common questions.
+type L = "en" | "pl" | "es";
+const FB: { re: RegExp; a: Record<L, string> }[] = [
+  { re: /pric|cost|how much|cena|cen[ay]|ile kosz|koszt|wycen|precio|cu[aá]nto|cuesta|quote|budget|tani|£/i, a: {
+    en: "Websites (ex VAT): template from £149, Start £349 (one page), Pro £599 (up to 5 pages), Max £1,099 (up to 10 pages, two languages). Accessibility review from £55, Speed Sprint £249, monthly care from £29.99, custom apps from £500. Black Friday: 50% off until 30 November. Full list: https://novopix.uk/pricing/ . For a quote use https://novopix.uk/#contact or contact@novopix.uk.",
+    pl: "Strony (netto): szablon od £149, Start £349 (jedna strona), Pro £599 (do 5 stron), Max £1 099 (do 10 stron, dwa języki). Przegląd dostępności od £55, Speed Sprint £249, opieka miesięczna od £29,99, aplikacje na zamówienie od £500. Black Friday: −50% do 30 listopada. Pełny cennik: https://novopix.uk/pl/cennik/ . Wycena: formularz https://novopix.uk/pl/#contact lub contact@novopix.uk.",
+    es: "Sitios web (sin IVA): plantilla desde £149, Start £349, Pro £599 (hasta 5 páginas), Max £1.099 (hasta 10 páginas, dos idiomas). Revisión de accesibilidad desde £55, cuidado mensual desde £29,99, apps a medida desde £500. Black Friday: 50% hasta el 30 de noviembre. Precios: https://novopix.uk/pricing/ . Presupuesto: contact@novopix.uk." } },
+  { re: /5 days|five days|5 dni|pięć dni|dni|days|how long|ile trwa|jak długo|czas realizacji|cu[aá]nto tarda|d[ií]as|deadline|termin/i, a: {
+    en: "A Start or Pro website is built and tested in 5 working days from the moment we have your content (text, logo, photos, domain details). Day 1 setup, days 2-3 pages and forms, day 4 you review a live preview and ask for one round of changes, day 5 speed check and launch. Details: https://novopix.uk/website-in-5-days/",
+    pl: "Stronę Start lub Pro budujemy i testujemy w 5 dni roboczych od chwili, gdy mamy Twoje materiały (teksty, logo, zdjęcia, dane domeny). Dzień 1 start, dni 2-3 strony i formularze, dzień 4 podgląd i jedna runda poprawek, dzień 5 test szybkości i publikacja. Szczegóły: https://novopix.uk/pl/strona-w-5-dni/",
+    es: "Un sitio Start o Pro se construye y prueba en 5 días laborables desde que tenemos tu contenido. Detalles: https://novopix.uk/website-in-5-days/" } },
+  { re: /access|dostępn|accesib|wcag|scan|check|kontrol|analiz|revisi/i, a: {
+    en: "Try our free website check: https://scanner.novopix.uk/ — enter your address and it finds specific problems (accessibility, speed, mobile, domain and e-mail records) and says what to fix first. A paid review: Start £55 (1 page), Pro £280 (5 pages), Max £799 (15 pages). It is not a WCAG certificate.",
+    pl: "Wypróbuj darmową kontrolę strony: https://scanner.novopix.uk/ — wpisz adres, a znajdzie konkretne problemy (dostępność, szybkość, telefon, domena i poczta) i powie, co poprawić najpierw. Płatny przegląd: Start £55 (1 strona), Pro £280 (5 stron), Max £799 (15 stron). To nie certyfikat WCAG.",
+    es: "Prueba nuestra revisión gratuita: https://scanner.novopix.uk/ . Revisión de pago: Start £55, Pro £280, Max £799. No es un certificado WCAG." } },
+  { re: /start|begin|zacz|jak zam|order|hire|project|projekt|empez|contact|kontakt|email|e-mail|mail|phone|telefon|call|napisz|write|reach/i, a: {
+    en: "To start, send us a short message about your idea at https://novopix.uk/#contact or e-mail contact@novopix.uk. We reply by e-mail with questions and a plan with a price and time estimate. Phone 07435 532 408 (9:00-16:00 UK), but e-mail is faster.",
+    pl: "Aby zacząć, napisz krótko o swoim pomyśle w formularzu https://novopix.uk/pl/#contact albo na contact@novopix.uk. Odpowiadamy e-mailem z pytaniami i planem z ceną i czasem realizacji. Telefon 07435 532 408 (9:00-16:00 UK), ale e-mail jest szybszy.",
+    es: "Para empezar, escríbenos en https://novopix.uk/#contact o a contact@novopix.uk. Respondemos por e-mail con preguntas y un plan." } },
+  { re: /care|maintenance|opiek|support|wsparcie|backup|hosting|after launch|po wdro|mantenimiento/i, a: {
+    en: "Monthly care: Start £29.99 (backups, uptime monitoring, updates, 30 min of changes), Pro £99 (plus monthly report, 2 hours of changes), Max £175 (6 hours of changes, priority replies). Prices ex VAT.",
+    pl: "Opieka miesięczna: Start £29,99 (kopie, monitoring, aktualizacje, 30 min zmian), Pro £99 (plus raport miesięczny, 2 godz. zmian), Max £175 (6 godz. zmian, priorytetowe odpowiedzi). Ceny netto.",
+    es: "Cuidado mensual: Start £29,99, Pro £99, Max £175 (sin IVA)." } },
+];
+export function fallbackAnswer(text: string, lang: string): string | null {
+  const l: L = lang === "pl" || lang === "es" ? lang : "en";
+  for (const f of FB) if (f.re.test(text)) return f.a[l];
+  return l === "pl" ? "Dziękuję za pytanie. Teraz nie mogę odpowiedzieć szczegółowo, ale napisz do nas: https://novopix.uk/pl/#contact lub contact@novopix.uk — odpowiadamy e-mailem."
+    : l === "es" ? "Gracias por tu pregunta. Ahora no puedo responder en detalle; escríbenos a contact@novopix.uk."
+    : "Thanks for your question. I can't answer in detail right now, but please write to us at https://novopix.uk/#contact or contact@novopix.uk and we'll reply by e-mail.";
+}
+const cache = new Map<string, { t: number; reply: string }>();
+
 export function cleanMessages(raw: unknown): { role: "user" | "model"; text: string }[] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const out = raw.slice(-8).map((m: any) => ({
@@ -58,7 +92,7 @@ export function registerChat(app: Express) {
     const origin = String(req.headers.origin || "");
     if (origin && !ORIGINS.has(origin)) return res.status(403).json({ ok: false });
     const ip = req.ip || "local";
-    if (!checkRateLimit(`chat_${ip}`, 20, 10 * 60 * 1000).allowed || !checkRateLimit("chat_all", 600, 60 * 60 * 1000).allowed) {
+    if (!checkRateLimit(`chat_${ip}`, 20, 10 * 60 * 1000).allowed || !checkRateLimit("chat_all", 300, 60 * 60 * 1000).allowed) {
       return res.status(429).json({ ok: false, error: "rate" });
     }
     const msgs = cleanMessages(req.body?.messages);
@@ -79,13 +113,24 @@ export function registerChat(app: Express) {
       ]);
       return plain(String(r?.text || "")).slice(0, 1100);
     };
+    const lang = String(req.body?.lang || "en").slice(0, 2);
+    const lastUser = msgs[msgs.length - 1].text;
+    const key = msgs.length === 1 ? `${lang}|${lastUser.toLowerCase()}` : "";
+    const hit = key ? cache.get(key) : undefined;
+    if (hit && Date.now() - hit.t < 6 * 3600 * 1000) return res.json({ ok: true, reply: hit.reply });
     let text = "", last = "";
-    const models = [process.env.GEMINI_MODEL || "gemini-3.5-flash", process.env.GEMINI_MODEL || "gemini-3.5-flash", process.env.GEMINI_MODEL || "gemini-3.5-flash"];
-    for (const m of models) {
-      try { text = await attempt(m); if (text.length >= 2) break; if (!last) last = "empty"; } catch (e: any) { if (!last) last = String(e?.message || e).slice(0, 160); console.error("[chat]", m, String(e?.message || e).slice(0, 160)); }
-      await new Promise((r) => setTimeout(r, 500));
+    for (let i = 0; i < 2 && text.length < 2; i++) {
+      try { text = await attempt(); if (text.length < 2) last = "empty"; } catch (e: any) {
+        last = String(e?.message || e).slice(0, 160); console.error("[chat]", last);
+        if (/"code":\s*(429|403|404)|quota|RESOURCE_EXHAUSTED/i.test(last)) break; // retrying only burns quota
+        await new Promise((r) => setTimeout(r, 500));
+      }
     }
-    if (text.length < 2) return res.status(502).json({ ok: false, error: "ai", detail: last });
+    if (text.length < 2) {
+      const fb = fallbackAnswer(lastUser, lang);
+      return fb ? res.json({ ok: true, reply: fb, fallback: true }) : res.status(502).json({ ok: false, error: "ai", detail: last });
+    }
+    if (key) { if (cache.size > 300) cache.clear(); cache.set(key, { t: Date.now(), reply: text }); }
     res.json({ ok: true, reply: text });
   });
 }

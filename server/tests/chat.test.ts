@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanMessages, plain } from "../chat";
+import { cleanMessages, plain, fallbackAnswer } from "../chat";
 
 test("cleanMessages keeps the last turns and requires a final user message", () => {
   assert.equal(cleanMessages([]), null);
@@ -16,4 +16,10 @@ test("cleanMessages trims long text and history", () => {
 });
 test("plain strips markdown markers", () => {
   assert.equal(plain("**Pro** is £599:\n* one\n* two\n\n\n\n## Note"), "Pro is £599:\n- one\n- two\n\nNote");
+});
+test("fallbackAnswer covers common questions in each language", () => {
+  assert.match(fallbackAnswer("How much is a website?", "en")!, /£349/);
+  assert.match(fallbackAnswer("Ile kosztuje strona?", "pl")!, /£349/);
+  assert.match(fallbackAnswer("how do I start", "en")!, /contact@novopix\.uk/);
+  assert.match(fallbackAnswer("zzz qqq", "pl")!, /contact@novopix\.uk/);
 });
