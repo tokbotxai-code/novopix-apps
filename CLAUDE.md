@@ -56,3 +56,7 @@ Właściciel (Polak, pracuje na telefonie) chce krótkich raportów po polsku: t
 - **Nigdy nie rób force-pusha ani przepisania historii `novopix-site`.** Zwykły `git pull` na hostingu nie przyjmie rozjechanej historii (błąd „Diverging branches can't be fast-forwarded”) i wdrożenia stają. Tak było 20.11 po przepisaniu autorów: strona stała kilkadziesiąt minut, aż właściciel uruchomił na hostingu `git fetch && git reset --hard origin/main`.
 - Gdy wdrożenie stoi (nowy commit nie pojawia się po ok. 10 min): sprawdź w cPanelu → Git Version Control, czy „Update from Remote” daje błąd rozjechania. Naprawa to jednorazowy cron z komendą `cd /home/lrtwzfhleb/repositories/novopix-site && G=/usr/local/cpanel/3rdparty/bin/git && $G fetch -q && $G reset --hard origin/main`, potem usunąć ten cron. Właściciel pracuje na telefonie: podaj krótko, jedno wklejenie w „Cron Jobs”.
 - Po każdej zmianie strony sprawdź na żywo (nowy adres albo treść), nie zakładaj, że się wdrożyło.
+
+## Linki z postów: UTM i źródło zapytań (od 29.11)
+- Każdy link do novopix.uk w opisie posta (IG, TikTok, LinkedIn) ma `?utm_source=<instagram|tiktok|linkedin>&utm_medium=<post|reel|bio>&utm_campaign=<temat-RRRRMMDD>`. `hit.js` zapamiętuje źródło, a formularz kontaktowy dopisuje do maila linijkę „Source: …”. Przy zapytaniu zapisz źródło w raporcie tygodniowym.
+- Po zmianach strony `.github/workflows/site-check.yml` sprawdza linki, JSON-LD, składnię PHP/JS i sitemapę; `indexnow.yml` zgłasza adresy do wyszukiwarek po wdrożeniu.
