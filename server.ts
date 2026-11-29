@@ -43,6 +43,7 @@ import { buildReportPdf } from "./server/pdfReport";
 import { hostOf } from "./server/resultPage";
 import { sendMail, alertRecipient } from "./server/mailer";
 import { registerOutreach } from "./server/outreach";
+import { registerChat } from "./server/chat";
 import { registerInboxRoutes, startInbox } from "./server/inbox";
 import { registerAgencyOfferRoutes } from "./server/routes/agencyOffers";
 import { registerAgencyBulkRoutes } from "./server/routes/agencyBulk";
@@ -797,6 +798,7 @@ function requireInternal(req: any, res: any, next: any) {
 
 if (APP_MODE === "agency") {
   registerOutreach(app);
+  registerChat(app);
   app.post("/api/contact", (req, res) => handleContact(req, res));
   app.post("/api/crm/accept-proposal", (req, res) => handleAcceptProposal(req, res));
   app.post("/api/internal/contact", requireInternal, (req, res) => handleContact(req, res, true));
