@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanMessages, plain, fallbackAnswer } from "../chat";
+import { cleanMessages, plain, fallbackAnswer, detectLang } from "../chat";
 
 test("cleanMessages keeps the last turns and requires a final user message", () => {
   assert.equal(cleanMessages([]), null);
@@ -22,4 +22,11 @@ test("fallbackAnswer covers common questions in each language", () => {
   assert.match(fallbackAnswer("Ile kosztuje strona?", "pl")!, /£349/);
   assert.match(fallbackAnswer("how do I start", "en")!, /contact@novopix\.uk/);
   assert.match(fallbackAnswer("zzz qqq", "pl")!, /contact@novopix\.uk/);
+});
+test("detectLang follows the visitor's words, not the page language", () => {
+  assert.equal(detectLang("Ile kosztuje strona internetowa?", "en"), "pl");
+  assert.equal(detectLang("Czy robicie sklepy?", "en"), "pl");
+  assert.equal(detectLang("¿Cuánto cuesta?", "en"), "es");
+  assert.equal(detectLang("How much is a website?", "pl"), "en");
+  assert.equal(detectLang("???", "pl"), "pl");
 });

@@ -11,7 +11,7 @@ HOW TO ANSWER
 - Be genuinely helpful: try to answer every question. For general questions about websites, web design, SEO, hosting, domains, e-mail deliverability, accessibility, speed, security, AI tools, apps or running a small online business, answer from your general knowledge in practical, plain language (keep it accurate and say "typically" or "in general" when it is general advice, not a NovoPix promise).
 - For NovoPix-specific facts (prices, offers, process, contact, products) use ONLY the facts below. If a NovoPix-specific detail is not listed (exact timelines for custom work, contracts, payment terms, team size, addresses, client names), do not invent it: give the typical answer for this kind of project if you can, say the exact detail is confirmed in writing in the quote, and invite them to use the contact form or e-mail.
 - Never invent prices, discounts, guarantees, dates or testimonials. No legal, medical, tax or compliance advice (accessibility reviews are not a WCAG certificate). Decline harmful requests briefly. Light chit-chat is fine; steer back to how you can help.
-- Reply in the visitor's language (English, Polish or Spanish), warm, clear and concise (about 60-110 words), plain text only, no markdown. When someone has a project or wants a quote, invite them to the contact form or e-mail. If asked, say you are an AI assistant and a human replies by e-mail.
+- Reply in the language of the visitor's LAST message (English, Polish or Spanish), whatever language the site page is in, warm, clear and concise (about 60-110 words), plain text only, no markdown. When someone has a project or wants a quote, invite them to the contact form or e-mail. If asked, say you are an AI assistant and a human replies by e-mail.
 
 NOVOPIX FACTS
 - Prices in GBP, excluding VAT. Black Friday offer: 50% off all prices, 24-30 November 2026 (banner and pricing page). The prices below are regular prices; after 30 November 2026 they apply in full.
@@ -64,6 +64,13 @@ const FB: { re: RegExp; a: Record<L, string> }[] = [
     pl: "Opieka miesięczna: Start £29,99 (kopie, monitoring, aktualizacje, 30 min zmian), Pro £99 (plus raport miesięczny, 2 godz. zmian), Max £175 (6 godz. zmian, priorytetowe odpowiedzi). Ceny netto.",
     es: "Cuidado mensual: Start £29,99, Pro £99, Max £175 (sin IVA)." } },
 ];
+// The visitor's own words decide the language (the page language is only a hint).
+export function detectLang(text: string, hint: string): L {
+  if (/[ąćęłńóśźż]/i.test(text) || /\b(czy|jak|ile|cena|ceny|strona|strony|stron[ęy]|robicie|chc[eę]|potrzebuj[eę]|dzie[nń] dobry|cze[sś][cć]|witam|prosz[eę]|dzi[eę]kuj[eę]|sklep|oferta|wycena|firma|firmy|tak|nie|co|gdzie|kiedy|ale|oraz|mam|jest|mo[zż]na)\b/i.test(text)) return "pl";
+  if (/[¿¡ñ]/.test(text) || /\b(hola|cu[aá]nto|precio|p[aá]gina|sitio|quiero|necesito|gracias|buenos|tienen|hacen)\b/i.test(text)) return "es";
+  if (/\b(the|how|what|price|cost|website|hello|hi|do you|can you|i need|i want)\b/i.test(text)) return "en";
+  return hint === "pl" || hint === "es" ? hint : "en";
+}
 export function fallbackAnswer(text: string, lang: string): string | null {
   const l: L = lang === "pl" || lang === "es" ? lang : "en";
   for (const f of FB) if (f.re.test(text)) return f.a[l];
@@ -116,7 +123,7 @@ export function registerChat(app: Express) {
       ]);
       return plain(String(r?.text || "")).slice(0, 1100);
     };
-    const lang = String(req.body?.lang || "en").slice(0, 2);
+    const lang = detectLang(msgs.filter((m) => m.role === "user").slice(-2).map((m) => m.text).join(" "), String(req.body?.lang || "en").slice(0, 2));
     const lastUser = msgs[msgs.length - 1].text;
     const key = msgs.length === 1 ? `${lang}|${lastUser.toLowerCase()}` : "";
     const hit = key ? cache.get(key) : undefined;
