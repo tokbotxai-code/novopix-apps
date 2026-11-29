@@ -2,6 +2,7 @@ import crypto from "crypto";
 import type { Express, Request, Response } from "express";
 import { sendMail, smtpConfigured, smtpFrom } from "./mailer";
 import { checkRateLimit } from "./security";
+import { resetChatPause } from "./chat";
 import { saveGeminiKeys, isSuppressed, officeConfigured, recordOutreach, lastSentAtMs, sendAsOffice, sentLastHourCount, sentTodayCount, wasSentTo } from "./inbox";
 
 // Sender for a few hand-checked business offers (decision of the owner, 29.11). Protected by a secret token; only its SHA-256 is stored here.
@@ -34,7 +35,9 @@ export function registerOutreach(app: Express) {
   app.post("/api/outreach/keys", (req, res) => {
     if (!gate(req, res)) return;
     const b: any = req.body || {};
-    res.json({ ok: true, saved: saveGeminiKeys({ chat: b.chat, mail: b.mail }) });
+    const saved = saveGeminiKeys({ chat: b.chat, mail: b.mail });
+    resetChatPause();
+    res.json({ ok: true, saved });
   });
   // Zapis wcześniejszej wysyłki (bez wysyłania), żeby nie dublować i żeby AI znało kontekst.
   app.post("/api/outreach/note", (req, res) => {

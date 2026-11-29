@@ -81,6 +81,7 @@ export function fallbackAnswer(text: string, lang: string): string | null {
 }
 // Keep Gemini quota for e-mail drafts: pause AI answers for 15 min after a quota error and cap AI answers per UTC day.
 let pausedUntil = 0, capDay = "", capCount = 0;
+export function resetChatPause() { pausedUntil = 0; }
 const CHAT_DAILY_CAP = Number(process.env.CHAT_AI_DAILY_CAP) || 120;
 const cache = new Map<string, { t: number; reply: string }>();
 
