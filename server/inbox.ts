@@ -15,7 +15,7 @@ import { sendMail, smtpConfigured, alertRecipient } from "./mailer";
 export type ItemStatus = "new" | "draft" | "sent" | "rejected" | "unsub" | "ignored";
 export interface InboxItem {
   id: string; uid: number; from: string; name: string; subject: string; text: string; messageId: string;
-  receivedAt: string; status: ItemStatus; draft: string; aiError?: string; sentAt?: string; finalText?: string; autoSent?: boolean; draftReal?: boolean;
+  receivedAt: string; status: ItemStatus; draft: string; aiError?: string; sentAt?: string; finalText?: string; autoSent?: boolean; draftReal?: boolean; alerted?: boolean;
 }
 interface Settings {
   enabled: boolean; user: string; passEnc: string; aiKeyEnc: string; gemMailEnc?: string; gemChatEnc?: string; autoSend?: boolean;
@@ -218,19 +218,26 @@ let lastAutoMs = 0;
 // Messages that need a human: complaints, legal threats, data requests, abuse.
 export const NEEDS_HUMAN = /\b(spam|report(ed)? you|solicitor|lawyer|legal action|sue|gdpr|data protection|ico\b|complain|harass|police|fraud|scam|stop (emailing|contacting)|remove me|reklamacj|skarg|prawnik|rodo|oszust)/i;
 function autoSentToday(): number { const d = new Date().toISOString().slice(0, 10); return load().items.filter((x) => x.autoSent && (x.sentAt || "").startsWith(d)).length; }
+let lastErrAlert = 0;
+function alertOwner(subject: string, text: string) { if (smtpConfigured()) void sendMail({ to: alertRecipient(), subject: `[NovoPix] ${subject}`, text }).catch(() => {}); }
+// Everything that is not fine goes to contact@ once; everything else stays automatic.
+function needsYou(item: InboxItem, reason: string) {
+  if (item.alerted) return; item.alerted = true;
+  alertOwner(`Needs you: reply from ${item.from}`, `${reason}\n\nFrom: ${item.from}\nSubject: ${item.subject}\n\n${item.text.slice(0, 800)}\n\nOpen the panel, tab "Replies", to answer it.`);
+}
 export async function autoReply(item: InboxItem): Promise<"sent" | "held" | "failed"> {
   const st = load();
   if (!st.settings.autoSend || !officeConfigured()) return "held";
-  if (isSuppressed(item.from) || NEEDS_HUMAN.test(`${item.subject} ${item.text}`) || item.text.trim().length < 3) { item.status = item.draft ? "draft" : "new"; return "held"; }
-  if (autoSentToday() >= AUTO_DAILY_MAX) return "held";
+  if (isSuppressed(item.from)) return "held";
+  if (NEEDS_HUMAN.test(`${item.subject} ${item.text}`) || item.text.trim().length < 3) { item.status = item.draft ? "draft" : "new"; needsYou(item, "This message looks like a complaint, a legal or data request, or is empty, so it was not answered automatically."); return "held"; }
+  if (autoSentToday() >= AUTO_DAILY_MAX) { needsYou(item, `The daily limit of ${AUTO_DAILY_MAX} automatic replies was reached.`); return "held"; }
   if (st.items.some((x) => x.id !== item.id && x.from === item.from && x.autoSent && Date.now() - Date.parse(x.sentAt || "") < 6 * 3600 * 1000)) return "held"; // one automatic reply per sender per 6 h
   let draft = item.draft && item.draftReal ? item.draft : "";
-  if (!draft) { const d = await draftReply(item, false); if (!d.ok || !d.text) { item.aiError = d.ok ? "ai_empty" : d.error; return "held"; } draft = d.text; item.draft = draft; item.draftReal = true; item.aiError = undefined; }
+  if (!draft) { const d = await draftReply(item, false); if (!d.ok || !d.text) { item.aiError = d.ok ? "ai_empty" : d.error; if (Date.now() - Date.parse(item.receivedAt) > 30 * 60 * 1000) needsYou(item, `The AI could not write a reply for over 30 minutes (${item.aiError}). It keeps trying every 5 minutes; you can also answer it by hand.`); return "held"; } draft = d.text; item.draft = draft; item.draftReal = true; item.aiError = undefined; }
   const wait = AUTO_MIN_GAP_MS - (Date.now() - lastAutoMs); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   const out = await sendAsOffice({ to: item.from, subject: /^re:/i.test(item.subject) ? item.subject : `Re: ${item.subject}`, text: draft, inReplyTo: item.messageId || undefined, references: item.messageId || undefined });
-  if (!out.ok) { item.aiError = `send_failed: ${out.error}`; return "failed"; }
+  if (!out.ok) { item.aiError = `send_failed: ${out.error}`; needsYou(item, `Sending the automatic reply failed: ${out.error}`); return "failed"; }
   lastAutoMs = Date.now(); item.status = "sent"; item.sentAt = new Date().toISOString(); item.finalText = draft; item.autoSent = true; item.aiError = undefined;
-  if (smtpConfigured()) void sendMail({ to: alertRecipient(), subject: `[NovoPix] Auto-replied to ${item.from}`, text: `They wrote (${item.subject}):\n${item.text.slice(0, 500)}\n\nWe replied automatically:\n${draft}` }).catch(() => {});
   return "sent";
 }
 // Items that are waiting (AI was unavailable): try again on every poll.
@@ -288,9 +295,7 @@ export async function pollInbox(): Promise<{ ok: boolean; added: number; error?:
           }
           s.items.unshift(item); added++;
           if (kind === "reply") { try { await autoReply(item); } catch { /* stays for approval */ } }
-          if (kind === "reply" && item.status !== "sent" && smtpConfigured()) {
-            void sendMail({ to: alertRecipient(), subject: `[NovoPix] Reply from ${addr}: approve in the panel`, text: `${addr} replied: "${item.subject}".\n\n${text.slice(0, 600)}\n\nOpen the panel, tab "Replies", to approve or edit the draft.` }).catch(() => {});
-          }
+          if (kind === "reply" && !load().settings.autoSend) alertOwner(`Reply from ${addr}: approve in the panel`, `${addr} replied: "${item.subject}".\n\n${text.slice(0, 600)}\n\nOpen the panel, tab "Replies", to approve or edit the draft.`);
         }
       }
     } finally { lock.release(); }
@@ -301,6 +306,7 @@ export async function pollInbox(): Promise<{ ok: boolean; added: number; error?:
     return { ok: true, added };
   } catch (e: any) {
     s.settings.lastPoll = new Date().toISOString(); s.settings.lastError = String(e?.message || e).slice(0, 200);
+    if (Date.now() - lastErrAlert > 6 * 3600 * 1000) { lastErrAlert = Date.now(); alertOwner("Inbox problem", `The panel could not read office@novopix.uk: ${s.settings.lastError}\nReplies from companies will not be answered until this works.`); }
     save();
     return { ok: false, added, error: s.settings.lastError || "failed" };
   } finally {
