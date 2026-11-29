@@ -2,12 +2,14 @@ import crypto from "crypto";
 import type { Express, Request, Response } from "express";
 import { sendMail, smtpConfigured, smtpFrom } from "./mailer";
 import { checkRateLimit } from "./security";
-import { isSuppressed, officeConfigured, recordOutreach, sendAsOffice, sentTodayCount, wasSentTo } from "./inbox";
+import { isSuppressed, officeConfigured, recordOutreach, sendAsOffice, sentLastHourCount, sentTodayCount, wasSentTo } from "./inbox";
 
 // Sender for a few hand-checked business offers (decision of the owner, 29.11). Protected by a secret token; only its SHA-256 is stored here.
-// Limits: 10 messages per UTC day, one message per recipient per process lifetime, recipients outside novopix.uk only.
+// Limits: 100 messages per UTC day, 20 per hour, one message per recipient per process lifetime, recipients outside novopix.uk only.
 const TOKEN_SHA256 = "a16a3b7998a0ebde2ed0ebcc73f309cef66631369a21dde9556086e39d53eeb9";
-const DAILY_MAX = 10;
+// Bezpiecznik, nie ograniczenie: Spacemail blokuje konta, które wysyłają zrywami, a czarna lista domeny zepsułaby też zwykłą pocztę. Zmiana: OUTREACH_DAILY_MAX / OUTREACH_HOURLY_MAX.
+const DAILY_MAX = Number(process.env.OUTREACH_DAILY_MAX) || 100;
+const HOURLY_MAX = Number(process.env.OUTREACH_HOURLY_MAX) || 20;
 const sentTo = new Set<string>();
 let day = "";
 let countToday = 0;
@@ -39,7 +41,7 @@ export function registerOutreach(app: Express) {
   app.get("/api/outreach/status", (req, res) => {
     if (!gate(req, res)) return;
     if (day !== today()) { day = today(); countToday = 0; }
-    res.json({ ok: true, configured: smtpConfigured(), office: officeConfigured(), from: officeConfigured() ? "office" : smtpFrom(), sentToday: Math.max(countToday, sentTodayCount()), dailyMax: DAILY_MAX });
+    res.json({ ok: true, configured: smtpConfigured(), office: officeConfigured(), from: officeConfigured() ? "office" : smtpFrom(), sentToday: Math.max(countToday, sentTodayCount()), dailyMax: DAILY_MAX, hourlyMax: HOURLY_MAX });
   });
   app.post("/api/outreach/send", async (req, res) => {
     if (!gate(req, res)) return;
@@ -59,6 +61,7 @@ export function registerOutreach(app: Express) {
     if (isSuppressed(to)) return res.status(409).json({ ok: false, reason: "suppressed" });
     if (sentTo.has(to) || wasSentTo(to)) return res.status(409).json({ ok: false, reason: "already_sent" });
     if (Math.max(countToday, sentTodayCount()) >= DAILY_MAX) return res.status(429).json({ ok: false, reason: "daily_limit" });
+    if (sentLastHourCount() >= HOURLY_MAX) return res.status(429).json({ ok: false, reason: "hourly_limit" });
     // Gdy w panelu jest skonfigurowana skrzynka office@, oferty wychodzą z niej (nadawca = office@); w przeciwnym razie z konta SMTP panelu.
     let out: { ok: true; messageId: string } | { ok: false; reason: string; error?: string };
     if (officeConfigured()) {
