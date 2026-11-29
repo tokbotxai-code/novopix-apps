@@ -799,6 +799,15 @@ function requireInternal(req: any, res: any, next: any) {
 if (APP_MODE === "agency") {
   registerOutreach(app);
   registerChat(app);
+  // Lead left in the website chat: same pipeline as the contact form (CRM client + notification), marked with its source.
+  const leadCors = (req: any, res: any) => { const o = String(req.headers.origin || ""); if (o === "https://novopix.uk" || o === "https://www.novopix.uk") { res.setHeader("Access-Control-Allow-Origin", o); res.setHeader("Vary", "Origin"); } res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS"); res.setHeader("Access-Control-Allow-Headers", "content-type"); };
+  app.options("/api/chat/lead", (req, res) => { leadCors(req, res); res.sendStatus(204); });
+  app.post("/api/chat/lead", (req, res) => {
+    leadCors(req, res);
+    const b = req.body || {};
+    req.body = { name: String(b.name || "").slice(0, 80), email: String(b.email || "").slice(0, 120), details: `[Chat] ${String(b.message || "").slice(0, 1500)}`, lang: String(b.lang || "en").slice(0, 2), hp: b.hp, website: "N/A" };
+    return handleContact(req, res);
+  });
   app.post("/api/contact", (req, res) => handleContact(req, res));
   app.post("/api/crm/accept-proposal", (req, res) => handleAcceptProposal(req, res));
   app.post("/api/internal/contact", requireInternal, (req, res) => handleContact(req, res, true));
