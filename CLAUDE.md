@@ -60,3 +60,9 @@ Właściciel (Polak, pracuje na telefonie) chce krótkich raportów po polsku: t
 ## Linki z postów: UTM i źródło zapytań (od 29.11)
 - Każdy link do novopix.uk w opisie posta (IG, TikTok, LinkedIn) ma `?utm_source=<instagram|tiktok|linkedin>&utm_medium=<post|reel|bio>&utm_campaign=<temat-RRRRMMDD>`. `hit.js` zapamiętuje źródło, a formularz kontaktowy dopisuje do maila linijkę „Source: …”. Przy zapytaniu zapisz źródło w raporcie tygodniowym.
 - Po zmianach strony `.github/workflows/site-check.yml` sprawdza linki, JSON-LD, składnię PHP/JS i sitemapę; `indexnow.yml` zgłasza adresy do wyszukiwarek po wdrożeniu.
+
+
+## Praca nonstop (decyzja właściciela 29.11, obowiązuje stale)
+- Gdy jest lista zadań (np. top 50 pomysłów), po skończeniu jednej pozycji **od razu zaczynasz następną**, bez zatrzymywania się na raport i bez czekania na odpowiedź. Raport dajesz dopiero po całej liście albo gdy coś blokuje tylko właściciela (konto, klucz, płatność, kliknięcie w panelu).
+- Odpowiedź kończąca turę = praca stoi, więc nie kończ jej, dopóki zostają pozycje do zrobienia. Przy limicie 5 h ustaw `send_later` na odnowienie i wznów od miejsca, w którym stanąłeś.
+- Każda pozycja nadal wchodzi dopiero po sprawdzeniu w przeglądarce i na żywo; tempo nie obniża jakości.
