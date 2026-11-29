@@ -144,7 +144,7 @@ export function registerChat(app: Express) {
     }
     if (text.length < 2) {
       const fb = fallbackAnswer(lastUser, lang);
-      return fb ? res.json({ ok: true, reply: fb, fallback: true }) : res.status(502).json({ ok: false, error: "ai", detail: last });
+      return fb ? res.json({ ok: true, reply: fb, fallback: true, ...(req.headers["x-outreach-token"] ? { detail: aiOk ? last : "ai_paused_or_capped" } : {}) }) : res.status(502).json({ ok: false, error: "ai", detail: last });
     }
     if (key) { if (cache.size > 300) cache.clear(); cache.set(key, { t: Date.now(), reply: text }); }
     res.json({ ok: true, reply: text });
