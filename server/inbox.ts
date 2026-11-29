@@ -153,6 +153,16 @@ export async function verifyOfficeSmtp(): Promise<{ host: string; port: number; 
   }
   return out;
 }
+// Diagnostic: can the e-mail draft key answer on each model? (no mail is sent)
+export async function checkMailAi(): Promise<{ model: string; ok: boolean; error?: string }[]> {
+  const out: { model: string; ok: boolean; error?: string }[] = [];
+  for (const m of [process.env.GEMINI_DRAFT_MODEL || "gemini-3.5-flash-lite", process.env.GEMINI_MODEL || "gemini-3.5-flash"]) {
+    const r = await draftWithGemini("Their reply: How much is a website? Write our reply.", m);
+    out.push(r.ok ? { model: m, ok: true } : { model: m, ok: false, error: r.error.slice(0, 160) });
+  }
+  return out;
+}
+export function inboxDebug() { const st = load(); return { autoSend: st.settings.autoSend !== false, enabled: st.settings.enabled, smtp: `${st.settings.smtpHost}:${st.settings.smtpPort}`, items: st.items.slice(0, 8).map((i) => ({ from: i.from.replace(/(.).+(@.+)/, "$1***$2"), status: i.status, auto: !!i.autoSent, draftReal: i.draftReal, err: i.aiError, age: Math.round((Date.now() - Date.parse(i.receivedAt)) / 60000) })) }; }
 export async function sendAsOffice(m: { to: string; subject: string; text: string; inReplyTo?: string; references?: string }): Promise<{ ok: true; messageId: string; smtp?: string } | { ok: false; error: string }> {
   if (!officeConfigured()) return { ok: false, error: "not_configured" };
   let lastErr = "";
