@@ -167,3 +167,36 @@ test("full auto: replies by itself once, holds complaints and repeat senders", a
   assert.equal(await m.autoReply(bad), "held"); assert.notEqual(bad.status, "sent");
   g.close(); smtp.close();
 });
+
+test("maintenance: daily backup (no secrets) and Monday report are e-mailed once", async () => {
+  const m = await import("../inbox");
+  const mails: string[] = [];
+  const smtp = net.createServer((sock) => {
+    let data = false, buf = ""; sock.write("220 fake\r\n");
+    sock.on("data", (d) => {
+      buf += d.toString();
+      if (data) { if (buf.includes("\r\n.\r\n")) { mails.push(buf); buf = ""; data = false; sock.write("250 queued\r\n"); } return; }
+      for (const line of buf.split("\r\n").filter(Boolean)) {
+        const u = line.toUpperCase();
+        if (u.startsWith("EHLO")) sock.write("250-fake\r\n250 AUTH PLAIN LOGIN\r\n"); else if (u.startsWith("AUTH")) sock.write("235 ok\r\n");
+        else if (u === "DATA") { data = true; sock.write("354 go\r\n"); } else if (u === "QUIT") sock.end("221 bye\r\n"); else sock.write("250 ok\r\n");
+      }
+      if (!data) buf = "";
+    });
+  });
+  await new Promise<void>((r) => smtp.listen(0, "127.0.0.1", r));
+  process.env.SMTP_HOST = "127.0.0.1"; process.env.SMTP_PORT = String((smtp.address() as any).port); process.env.SMTP_SECURE = "false"; process.env.SMTP_USER = "contact@novopix.uk"; process.env.SMTP_PASS = "x";
+  fs.writeFileSync(path.join(process.env.DATA_DIR!, "inbox-state.json"), JSON.stringify({
+    settings: { enabled: true, user: "office@novopix.uk", passEnc: m.encryptSecret("SECRETPASS"), aiKeyEnc: "", imapHost: "x", imapPort: 993, smtpHost: "x", smtpPort: 465, lastPoll: null, lastError: null, lastUid: 5 },
+    suppress: ["x@y.co"], items: [], sent: {},
+  }));
+  m._resetInboxForTests();
+  const monday = new Date("2026-11-30T08:00:00Z");
+  await m.maintenance(monday);
+  await m.maintenance(monday); // second call must not send again
+  await new Promise((r) => setTimeout(r, 800));
+  assert.equal(mails.filter((x) => /Daily backup/.test(x)).length, 1);
+  assert.equal(mails.filter((x) => /Weekly report/.test(x)).length, 1);
+  assert.ok(!mails.join("\n").includes("SECRETPASS"));
+  smtp.close();
+});

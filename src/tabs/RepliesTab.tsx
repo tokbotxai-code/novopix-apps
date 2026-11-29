@@ -8,7 +8,7 @@ interface Item {
   status: "new" | "draft" | "sent" | "rejected" | "unsub" | "ignored"; draft: string; aiError?: string; sentAt?: string; finalText?: string; smtp?: string;
 }
 interface Settings {
-  enabled: boolean; autoSend?: boolean; user: string; hasPassword: boolean; hasAiKey: boolean; aiProvider: "anthropic" | "gemini" | "none"; canEncrypt: boolean;
+  enabled: boolean; autoSend?: boolean; aiUsage?: { chat: { calls: number; limited: number }; mail: { calls: number; limited: number } }; user: string; hasPassword: boolean; hasAiKey: boolean; aiProvider: "anthropic" | "gemini" | "none"; canEncrypt: boolean;
   lastPoll: string | null; lastError: string | null; suppressed: number;
 }
 
@@ -125,7 +125,7 @@ export default function RepliesTab({ ctx }: { ctx: AgencyCtx }) {
             {pl ? "Pełny automat: AI odpowiada samo (skargi i sprawy prawne czekają na Ciebie)" : "Full auto: AI replies by itself (complaints and legal matters wait for you)"}
           </label>
           <span className="text-xs text-slate-500">
-            {pl ? "Ostatnie sprawdzenie" : "Last check"}: {fmt(settings?.lastPoll)} · {pl ? "wypisanych" : "unsubscribed"}: {settings?.suppressed ?? 0}
+            {pl ? "Ostatnie sprawdzenie" : "Last check"}: {fmt(settings?.lastPoll)} · {pl ? "wypisanych" : "unsubscribed"}: {settings?.suppressed ?? 0}{settings?.aiUsage ? ` · Gemini ${pl ? "dziś" : "today"}: ${pl ? "czat" : "chat"} ${settings.aiUsage.chat.calls}/${settings.aiUsage.chat.limited} · ${pl ? "maile" : "mail"} ${settings.aiUsage.mail.calls}/${settings.aiUsage.mail.limited}` : ""}
           </span>
         </div>
         {settings?.lastError && <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2">{pl ? "Ostatni błąd" : "Last error"}: {settings.lastError}</p>}

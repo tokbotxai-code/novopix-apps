@@ -18,7 +18,7 @@ export interface InboxItem {
   receivedAt: string; status: ItemStatus; draft: string; aiError?: string; sentAt?: string; finalText?: string; autoSent?: boolean; draftReal?: boolean; alerted?: boolean; smtp?: string;
 }
 interface Settings {
-  enabled: boolean; user: string; passEnc: string; aiKeyEnc: string; gemMailEnc?: string; gemChatEnc?: string; autoSend?: boolean;
+  enabled: boolean; user: string; passEnc: string; aiKeyEnc: string; gemMailEnc?: string; gemChatEnc?: string; autoSend?: boolean; lastReportWeek?: string; lastBackupDay?: string;
   imapHost: string; imapPort: number; smtpHost: string; smtpPort: number;
   lastPoll: string | null; lastError: string | null; lastUid: number;
 }
@@ -187,7 +187,7 @@ export async function sendAsOffice(m: { to: string; subject: string; text: strin
 
 // --- szkic od AI ---
 const SYSTEM = `You write short e-mail replies for NovoPix, a small new UK web studio. Write ONLY the reply text, plain text, no markdown, no subject line.
-Facts you may use (nothing else): NovoPix builds and fixes websites for small businesses. Websites: Start GBP 349 (one-page site from our template, your brand and content, contact form, basic SEO) and Pro GBP 599 (up to 5 pages, forms, SEO basics, mobile-first, speed-checked), one-off, excluding VAT. Start and Pro can be ready in 5 working days from the moment we have the customer's content (text, logo, photos). Larger sites (up to 10 pages, two languages, integrations) are quoted separately and take longer. Free website check at novopix.uk. Pricing and an estimate calculator: novopix.uk/pricing/. Phone 07435 532 408 (9:00 to 16:00 UK time) but e-mail is preferred because phone is not always answered.
+Facts you may use (nothing else): NovoPix builds and fixes websites for small businesses. Websites: Start GBP 349 (one-page site from our template, your brand and content, contact form, basic SEO) and Pro GBP 599 (up to 5 pages, forms, SEO basics, mobile-first, speed-checked), one-off, excluding VAT. Start and Pro can be ready in 5 working days from the moment we have the customer's content (text, logo, photos). Larger sites (up to 10 pages, two languages, integrations) are quoted separately and take longer. Free website check (the visitor can run it on their own site and get a list of concrete problems): https://scanner.novopix.uk/ . If their reply asks what we found, repeat only the observations from our earlier e-mail shown above. Pricing and an estimate calculator: novopix.uk/pricing/. Phone 07435 532 408 (9:00 to 16:00 UK time) but e-mail is preferred because phone is not always answered.
 Rules: reply in the language of the message. Maximum 110 words. Warm, plain, no pressure, no sales language. Never invent prices, dates, guarantees, discounts, clients, or technical facts. If you do not know something or the person asks for something not listed, say we will check and reply by e-mail. Never promise a call or meeting. Do not give legal advice. Sign as "The NovoPix team". Do not add an unsubscribe line.`;
 function draftPrompt(item: InboxItem): string {
   const ours = load().sent[item.from.toLowerCase()];
@@ -204,9 +204,11 @@ async function draftWithGemini(prompt: string, model = process.env.GEMINI_DRAFT_
       contents: prompt,
       config: { systemInstruction: SYSTEM, maxOutputTokens: 600, temperature: 0.4 },
     });
+    noteAi("mail", false);
     const text = String(r?.text || "").trim();
     return text.length >= 10 ? { ok: true, text: text.slice(0, 1500) } : { ok: false, error: "ai_empty" };
   } catch (e: any) {
+    noteAi("mail", /429|quota|RESOURCE_EXHAUSTED/i.test(String(e?.message || e)));
     return { ok: false, error: `gemini_failed: ${String(e?.message || e).slice(0, 160)}` };
   }
 }
@@ -254,6 +256,15 @@ let lastAutoMs = 0;
 // Messages that need a human: complaints, legal threats, data requests, abuse.
 export const NEEDS_HUMAN = /\b(spam|report(ed)? you|solicitor|lawyer|legal action|sue|gdpr|data protection|ico\b|complain|harass|police|fraud|scam|stop (emailing|contacting)|remove me|reklamacj|skarg|prawnik|rodo|oszust)/i;
 function autoSentToday(): number { const d = new Date().toISOString().slice(0, 10); return load().items.filter((x) => x.autoSent && (x.sentAt || "").startsWith(d)).length; }
+// Gemini usage today (memory only): how many calls and how many were refused for quota.
+const usage: { day: string; chat: { calls: number; limited: number }; mail: { calls: number; limited: number } } = { day: "", chat: { calls: 0, limited: 0 }, mail: { calls: 0, limited: 0 } };
+export function noteAi(kind: "chat" | "mail", limited: boolean) {
+  const d = new Date().toISOString().slice(0, 10);
+  if (usage.day !== d) { usage.day = d; usage.chat = { calls: 0, limited: 0 }; usage.mail = { calls: 0, limited: 0 }; }
+  usage[kind].calls++;
+  if (limited) { usage[kind].limited++; if (usage[kind].limited === 1) alertOwner("Gemini limit reached", `The Gemini quota for ${kind === "chat" ? "the website chat" : "e-mail replies"} was refused today (after ${usage[kind].calls} calls). The chat uses ready-made answers and e-mail replies wait and retry automatically. If this repeats, enable billing for the key in Google AI Studio.`); }
+}
+export function aiUsageToday() { return usage; }
 let lastErrAlert = 0;
 function alertOwner(subject: string, text: string) { if (smtpConfigured()) void sendMail({ to: alertRecipient(), subject: `[NovoPix] ${subject}`, text }).catch(() => {}); }
 // Everything that is not fine goes to contact@ once; everything else stays automatic.
@@ -351,6 +362,25 @@ export async function pollInbox(): Promise<{ ok: boolean; added: number; error?:
   }
 }
 
+// Daily state backup and Monday report, both by e-mail to contact@ (no secrets inside).
+function isoWeek(d: Date): string { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return `${t.getUTCFullYear()}-W${Math.ceil(((t.getTime() - y0.getTime()) / 86400000 + 1) / 7)}`; }
+export async function maintenance(now = new Date()) {
+  const st = load(); if (!smtpConfigured()) return;
+  const day = now.toISOString().slice(0, 10);
+  if (now.getUTCHours() >= 3 && st.settings.lastBackupDay !== day) {
+    st.settings.lastBackupDay = day; save();
+    const snap = { exportedAt: now.toISOString(), suppress: st.suppress, sent: st.sent, items: st.items.map((i) => ({ ...i })) };
+    void sendMail({ to: alertRecipient(), subject: `[NovoPix] Daily backup ${day}`, text: "Daily copy of the replies panel state (suppression list, sent offers, replies). No passwords or keys inside.", attachments: [{ filename: `novopix-panel-${day}.json`, content: Buffer.from(JSON.stringify(snap)), contentType: "application/json" }] }).catch(() => {});
+  }
+  if (now.getUTCDay() === 1 && now.getUTCHours() >= 7 && st.settings.lastReportWeek !== isoWeek(now)) {
+    st.settings.lastReportWeek = isoWeek(now); save();
+    const weekAgo = Date.now() - 7 * 86400000;
+    const items = st.items.filter((i) => Date.parse(i.receivedAt) >= weekAgo);
+    const offers = Object.values(st.sent).filter((x) => Date.parse(x.at) >= weekAgo).length;
+    const auto = items.filter((i) => i.autoSent).length, held = items.filter((i) => i.status !== "sent" && i.status !== "unsub" && i.status !== "ignored").length;
+    alertOwner(`Weekly report ${isoWeek(now)}`, `Offers sent (last 7 days): ${offers}\nReplies received: ${items.filter((i) => i.status !== "ignored" && i.status !== "unsub").length}\nAnswered automatically: ${auto}\nWaiting for you: ${held}\nUnsubscribed ("no thanks"): ${items.filter((i) => i.status === "unsub").length} (total on the list: ${st.suppress.length})\nGemini today: chat ${usage.chat.calls} calls / ${usage.chat.limited} refused, e-mail ${usage.mail.calls} / ${usage.mail.limited}\nPanel: https://panel.novopix.uk/`);
+  }
+}
 let timer: NodeJS.Timeout | null = null;
 export function startInbox() {
   if (timer) return;
@@ -359,12 +389,14 @@ export function startInbox() {
   setTimeout(tick, 30000).unref?.();
   timer = setInterval(tick, every);
   timer.unref?.();
+  const mt = setInterval(() => void maintenance().catch(() => {}), 60 * 60 * 1000); mt.unref?.();
+  setTimeout(() => void maintenance().catch(() => {}), 60000).unref?.();
 }
 
 const pub = () => {
   const s = load();
   return {
-    enabled: s.settings.enabled, user: s.settings.user, hasPassword: !!s.settings.passEnc, autoSend: s.settings.autoSend !== false, hasAiKey: !!s.settings.aiKeyEnc, aiProvider: aiProvider(), canEncrypt: !!key(),
+    enabled: s.settings.enabled, user: s.settings.user, hasPassword: !!s.settings.passEnc, aiUsage: usage, autoSend: s.settings.autoSend !== false, hasAiKey: !!s.settings.aiKeyEnc, aiProvider: aiProvider(), canEncrypt: !!key(),
     lastPoll: s.settings.lastPoll, lastError: s.settings.lastError, suppressed: s.suppress.length,
   };
 };

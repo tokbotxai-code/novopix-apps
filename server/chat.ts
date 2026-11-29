@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { GoogleGenAI } from "@google/genai";
 import { checkRateLimit } from "./security";
-import { chatGeminiKey } from "./inbox";
+import { chatGeminiKey, noteAi } from "./inbox";
 
 // Public website chat assistant (novopix.uk). Answers only from the fact sheet below; anything else goes to the contact form / e-mail.
 const ORIGINS = new Set(["https://novopix.uk", "https://www.novopix.uk"]);
@@ -124,6 +124,7 @@ export function registerChat(app: Express) {
         } as any),
         new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 25000)),
       ]);
+      noteAi("chat", false);
       return plain(String(r?.text || "")).slice(0, 1100);
     };
     const lang = detectLang(msgs.filter((m) => m.role === "user").slice(-2).map((m) => m.text).join(" "), String(req.body?.lang || "en").slice(0, 2));
@@ -138,7 +139,7 @@ export function registerChat(app: Express) {
     if (aiOk) capCount++;
     for (let i = 0; aiOk && i < 2 && text.length < 2; i++) {
       try { text = await attempt(i === 0 ? undefined : "gemini-3.5-flash"); if (text.length < 2) last = "empty"; } catch (e: any) {
-        last = String(e?.message || e).slice(0, 160); console.error("[chat]", last);
+        last = String(e?.message || e).slice(0, 160); console.error("[chat]", last); noteAi("chat", /429|quota|RESOURCE_EXHAUSTED/i.test(last));
         if (/"code":\s*(429|403|404)|quota|RESOURCE_EXHAUSTED/i.test(last)) { if (i === 0 && /429/.test(last)) { continue; } pausedUntil = Date.now() + 15 * 60 * 1000; break; } // retrying only burns quota
         await new Promise((r) => setTimeout(r, 500));
       }
