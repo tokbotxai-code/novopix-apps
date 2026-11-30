@@ -7,7 +7,8 @@ import { checkMailAi, inboxDebug, verifyOfficeSmtp, saveGeminiKeys, isSuppressed
 
 // Sender for a few hand-checked business offers (decision of the owner, 29.11). Protected by a secret token; only its SHA-256 is stored here.
 // Limits: 20 messages per UTC day, 6 per hour, at least 3 minutes apart, one message per recipient per process lifetime, recipients outside novopix.uk only.
-const TOKEN_SHA256 = "72e5c9a689b90643a9bbc55ae8b11aa2bbfb015f29110b5cbe3a687c83c59b28";
+// Several operators may hold a token (the offers session and the main session); only SHA-256 hashes are stored.
+const TOKEN_SHA256S = ["72e5c9a689b90643a9bbc55ae8b11aa2bbfb015f29110b5cbe3a687c83c59b28", "6c3719a2c5004aa4705adb6ace56caf5cd9975c89f967df2e947757231536a4e"];
 // Bezpiecznik, nie ograniczenie: Spacemail blokuje konta, które wysyłają zrywami, a czarna lista domeny zepsułaby też zwykłą pocztę. Zmiana: OUTREACH_DAILY_MAX / OUTREACH_HOURLY_MAX.
 const DAILY_MAX = Number(process.env.OUTREACH_DAILY_MAX) || 20;
 const HOURLY_MAX = Number(process.env.OUTREACH_HOURLY_MAX) || 6;
@@ -20,7 +21,7 @@ function tokenOk(req: Request): boolean {
   const t = String(req.headers["x-outreach-token"] || "");
   if (t.length < 20) return false;
   const h = crypto.createHash("sha256").update(t).digest();
-  return crypto.timingSafeEqual(h, Buffer.from(TOKEN_SHA256, "hex"));
+  return TOKEN_SHA256S.some((x) => crypto.timingSafeEqual(h, Buffer.from(x, "hex")));
 }
 function gate(req: Request, res: Response): boolean {
   const limit = checkRateLimit(`outreach_${req.ip || "local"}`, 20, 10 * 60 * 1000);
