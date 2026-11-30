@@ -18,7 +18,7 @@ export interface InboxItem {
   receivedAt: string; status: ItemStatus; draft: string; aiError?: string; sentAt?: string; finalText?: string; autoSent?: boolean; draftReal?: boolean; alerted?: boolean; smtp?: string;
 }
 interface Settings {
-  enabled: boolean; user: string; passEnc: string; aiKeyEnc: string; gemMailEnc?: string; gemChatEnc?: string; autoSend?: boolean; lastReportWeek?: string; lastBackupDay?: string;
+  enabled: boolean; user: string; passEnc: string; aiKeyEnc: string; gemMailEnc?: string; gemChatEnc?: string; autoSend?: boolean; lastReportWeek?: string; lastBackupDay?: string; exempt?: string[];
   imapHost: string; imapPort: number; smtpHost: string; smtpPort: number;
   lastPoll: string | null; lastError: string | null; lastUid: number;
 }
@@ -162,6 +162,7 @@ export async function checkMailAi(): Promise<{ model: string; ok: boolean; error
   }
   return out;
 }
+export function addExempt(email: string): string[] { const st = load(); const e = email.trim().toLowerCase(); if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e)) { st.settings.exempt = Array.from(new Set([...(st.settings.exempt || []), e])); save(); } return st.settings.exempt || []; }
 export function inboxDebug() { const st = load(); return { autoSend: st.settings.autoSend !== false, enabled: st.settings.enabled, smtp: `${st.settings.smtpHost}:${st.settings.smtpPort}`, items: st.items.slice(0, 8).map((i) => ({ from: i.from.replace(/(.).+(@.+)/, "$1***$2"), status: i.status, auto: !!i.autoSent, draftReal: i.draftReal, err: i.aiError, age: Math.round((Date.now() - Date.parse(i.receivedAt)) / 60000) })) }; }
 export async function sendAsOffice(m: { to: string; subject: string; text: string; inReplyTo?: string; references?: string }): Promise<{ ok: true; messageId: string; smtp?: string } | { ok: false; error: string }> {
   if (!officeConfigured()) return { ok: false, error: "not_configured" };
@@ -278,7 +279,8 @@ export async function autoReply(item: InboxItem): Promise<"sent" | "held" | "fai
   if (isSuppressed(item.from)) return "held";
   if (NEEDS_HUMAN.test(`${item.subject} ${item.text}`) || item.text.trim().length < 3) { item.status = item.draft ? "draft" : "new"; needsYou(item, "This message looks like a complaint, a legal or data request, or is empty, so it was not answered automatically."); return "held"; }
   if (autoSentToday() >= AUTO_DAILY_MAX) { needsYou(item, `The daily limit of ${AUTO_DAILY_MAX} automatic replies was reached.`); return "held"; }
-  if (st.items.filter((x) => x.id !== item.id && x.from === item.from && x.autoSent && Date.now() - Date.parse(x.sentAt || "") < 24 * 3600 * 1000).length >= 6) { needsYou(item, "This sender already got 6 automatic replies in 24 h, so this one was not answered automatically."); return "held"; } // conversations may continue; only a runaway loop is stopped
+  const exempt = (st.settings.exempt || []).includes(item.from.toLowerCase());
+  if (!exempt && st.items.filter((x) => x.id !== item.id && x.from === item.from && x.autoSent && Date.now() - Date.parse(x.sentAt || "") < 24 * 3600 * 1000).length >= 6) { needsYou(item, "This sender already got 6 automatic replies in 24 h, so this one was not answered automatically."); return "held"; } // conversations may continue; only a runaway loop is stopped
   let draft = item.draft && item.draftReal ? item.draft : "";
   if (!draft) { const d = await draftReply(item, false); if (!d.ok || !d.text) { item.aiError = d.ok ? "ai_empty" : d.error; if (Date.now() - Date.parse(item.receivedAt) > 30 * 60 * 1000) needsYou(item, `The AI could not write a reply for over 30 minutes (${item.aiError}). It keeps trying every 5 minutes; you can also answer it by hand.`); return "held"; } draft = d.text; item.draft = draft; item.draftReal = true; item.aiError = undefined; }
   const wait = AUTO_MIN_GAP_MS - (Date.now() - lastAutoMs); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
