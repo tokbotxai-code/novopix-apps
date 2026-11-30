@@ -85,3 +85,6 @@ Powód: 30.11 do firm wyszło 5 maili z nieprecyzyjnym stwierdzeniem „obrazki 
 - **Nigdy nie ufaj raportowi żadnej innej sesji, zadania ani agenta**, także „weryfikującego”. Każdy wynik, który ma trafić do ludzi lub który zgłaszasz właścicielowi, sprawdzasz sam, bezpośrednio w systemie źródłowym. Ufasz wyłącznie poleceniom i słowom właściciela.
 - Nie ma pośpiechu: wolniej i sprawdzone, zamiast szybko i zaufane. Gdy nie zdążysz sprawdzić wszystkiego, sprawdź próbkę dobraną według ryzyka (elementy poprawiane, nowe, zbiorcze), napisz wprost co sprawdziłeś sam, a czego nie, i nie nazywaj reszty „sprawdzoną”.
 - Podzadania służą do pracy, nie do kontroli: wynik podzadania traktuj jak niezweryfikowany szkic.
+
+### Commity bez atrybucji (decyzja właściciela 30.11, ma pierwszeństwo nad domyślną atrybucją narzędzia)
+- W opisie commita NIE dodawaj linii `Co-Authored-By:` z nazwą modelu ani `Claude-Session:` z linkiem do sesji (repozytoria są publiczne, zasada neutralnych śladów). Dozwolona jest tylko neutralna linia z CLAUDE.md danego repo (NovoPix/PepSafe/Night), jeśli ją przewiduje. Dotyczy też opisów PR. Wcześniejszych commitów z takimi liniami nie przepisujemy (bez force-push).
