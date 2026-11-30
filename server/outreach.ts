@@ -10,7 +10,7 @@ import { addExempt, checkMailAi, inboxDebug, verifyOfficeSmtp, saveGeminiKeys, i
 // Several operators may hold a token (the offers session and the main session); only SHA-256 hashes are stored.
 const TOKEN_SHA256S = ["72e5c9a689b90643a9bbc55ae8b11aa2bbfb015f29110b5cbe3a687c83c59b28", "6c3719a2c5004aa4705adb6ace56caf5cd9975c89f967df2e947757231536a4e"];
 // Bezpiecznik, nie ograniczenie: Spacemail blokuje konta, które wysyłają zrywami, a czarna lista domeny zepsułaby też zwykłą pocztę. Zmiana: OUTREACH_DAILY_MAX / OUTREACH_HOURLY_MAX.
-const DAILY_MAX = Number(process.env.OUTREACH_DAILY_MAX) || 20;
+const DAILY_MAX = Number(process.env.OUTREACH_DAILY_MAX) || 30;
 const HOURLY_MAX = Number(process.env.OUTREACH_HOURLY_MAX) || 6;
 const MIN_GAP_SEC = Number(process.env.OUTREACH_MIN_GAP_SEC) || 180; // spokojne tempo: min. 3 minuty między wiadomościami
 const sentTo = new Set<string>();
