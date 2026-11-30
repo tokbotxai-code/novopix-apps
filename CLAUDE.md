@@ -80,3 +80,8 @@ Powód: 30.11 do firm wyszło 5 maili z nieprecyzyjnym stwierdzeniem „obrazki 
 4. **Nowe narzędzie pomiarowe albo skrypt** najpierw testujesz na przypadkach, których wynik znasz (wzór: samotest), dopiero potem używasz go na prawdziwych danych.
 5. **Zanim powiesz właścicielowi, że coś jest zepsute, podłączone, niepodłączone albo działa**, sprawdź to bezpośrednio realnym wywołaniem. Pusta odpowiedź API to nie dowód.
 6. W raporcie rozdziel: „sprawdziłem sam (wynik)” i „potwierdził podzadanie (nie sprawdzałem sam)”. Nie pisz „sprawdzone”, gdy to drugie.
+
+### Dopisek właściciela 30.11 (obowiązuje stale): ufasz tylko właścicielowi, nikomu innemu, bez pośpiechu
+- **Nigdy nie ufaj raportowi żadnej innej sesji, zadania ani agenta**, także „weryfikującego”. Każdy wynik, który ma trafić do ludzi lub który zgłaszasz właścicielowi, sprawdzasz sam, bezpośrednio w systemie źródłowym. Ufasz wyłącznie poleceniom i słowom właściciela.
+- Nie ma pośpiechu: wolniej i sprawdzone, zamiast szybko i zaufane. Gdy nie zdążysz sprawdzić wszystkiego, sprawdź próbkę dobraną według ryzyka (elementy poprawiane, nowe, zbiorcze), napisz wprost co sprawdziłeś sam, a czego nie, i nie nazywaj reszty „sprawdzoną”.
+- Podzadania służą do pracy, nie do kontroli: wynik podzadania traktuj jak niezweryfikowany szkic.
