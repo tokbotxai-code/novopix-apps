@@ -38,3 +38,5 @@ Repo: skaner, panel (agency), FridgeBite, PantryPal. Kontakt wszędzie contact@n
 - Repo publiczne: bez sekretów, bez force-push, w commitach NIE dodawaj `Co-Authored-By` z modelem ani `Claude-Session` ani wzmianek o narzędziach.
 - Marki osobno: PepSafe, Night, NovoPix/FridgeBite nigdy się nie mieszają.
 - **Sesje potomne tylko do długiej produkcji (decyzja właściciela 1.12):** odczyty, kontrole, poprawki postów i małe zmiany w kodzie robisz sam w tej sesji (zlecanie ich innej sesji kosztuje więcej limitu, bo i tak trzeba po niej czytać i poprawiać). Nowa sesja tylko do pracy, która trwa godzinami i wymaga mało czytania po niej: render filmów, 100+ przepisów, duże partie plików.
+- **Przed odczytem postów sprawdź, czy tekst, grafika i wideo nie pokazują innej marki** (PepSafe, Night). Marki się nie mieszają.
+- **Liczenie wejść z kampanii (od 1.12):** `hit.js` wysyła etykietę `utm_source/utm_medium/utm_campaign` z adresu strony, panel liczy wejścia dziennie. Odczyt: `GET /api/outreach/visits?days=7` z tokenem (`x-outreach-token`). Używaj tego w raportach reklam zamiast zgadywania.
