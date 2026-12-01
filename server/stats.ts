@@ -11,8 +11,9 @@ export interface StatsDay {
   refs: Record<string, number>;
   langs: Record<string, number>;
   events: Record<string, number>;
+  utm?: Record<string, number>;
 }
-export interface HitInput { host: string; path: string; ref: string; lang: string; unique: boolean }
+export interface HitInput { host: string; path: string; ref: string; lang: string; unique: boolean; src?: string }
 
 export const ALLOWED_ORIGINS = ["https://novopix.uk", "https://www.novopix.uk", "https://fridgebite.novopix.uk", "https://pantrypal.novopix.uk", "https://scanner.novopix.uk", "https://novojet.novopix.uk", "https://novobot.novopix.uk"];
 const RETENTION_DAYS = 400;
@@ -40,6 +41,12 @@ export function normalizeRef(raw: unknown, ownHost: string): string {
   } catch {
     return "other";
   }
+}
+// Etykieta kampanii z adresu (utm_source/utm_medium/utm_campaign), tylko małe litery, cyfry i znaki _ . -; inaczej null.
+export function normalizeSrc(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const s = raw.trim().toLowerCase();
+  return /^[a-z0-9_.-]{1,30}\/[a-z0-9_.-]{1,20}\/[a-z0-9_.-]{1,50}$/.test(s) ? s : null;
 }
 export const normalizeLang = (raw: unknown): string => {
   const l = typeof raw === "string" ? raw.slice(0, 2).toLowerCase() : "";
@@ -74,6 +81,7 @@ export function recordHit(h: HitInput) {
   if (h.unique) row.u++;
   if (h.ref !== "internal") d.refs[h.ref] = (d.refs[h.ref] || 0) + 1;
   d.langs[h.lang] = (d.langs[h.lang] || 0) + 1;
+  if (h.src) { const u = (d.utm ||= {}); if (Object.keys(u).length < 500 || u[h.src]) u[h.src] = (u[h.src] || 0) + 1; }
   saveSoon();
 }
 export function recordEvent(name: string) {
@@ -139,7 +147,7 @@ export function registerHitEndpoint(app: Express, sink: (h: HitInput) => void) {
     const path = normalizePath(body?.path);
     if (!path) return res.status(400).json({ error: "Invalid path" });
     const host = new URL(origin).hostname.replace(/^www\./, "");
-    sink({ host, path, ref: normalizeRef(body?.ref, host), lang: normalizeLang(body?.lang), unique: isUnique(ip, ua, host + path) });
+    sink({ host, path, ref: normalizeRef(body?.ref, host), lang: normalizeLang(body?.lang), unique: isUnique(ip, ua, host + path), src: normalizeSrc(body?.src) || undefined });
     res.status(204).end();
   });
 }
@@ -185,7 +193,7 @@ export function registerStatsRoutes(app: Express, requireInternal: any) {
       const path = normalizePath(b.hit.path);
       const host = String(b.hit.host || "").toLowerCase();
       if (path && ALLOWED_ORIGINS.some((o) => new URL(o).hostname.replace(/^www\./, "") === host)) {
-        recordHit({ host, path, ref: String(b.hit.ref || "direct").slice(0, 80), lang: normalizeLang(b.hit.lang), unique: !!b.hit.unique });
+        recordHit({ host, path, ref: String(b.hit.ref || "direct").slice(0, 80), lang: normalizeLang(b.hit.lang), unique: !!b.hit.unique, src: normalizeSrc(b.hit.src) || undefined });
       }
     }
     res.json({ success: true });
@@ -202,4 +210,16 @@ export function registerStatsRoutes(app: Express, requireInternal: any) {
     for (const [k, v] of Object.entries(s.events)) lines.push(["event", q(k), v, ""].join(","));
     res.type("text/csv").set("Content-Disposition", `attachment; filename="novopix-stats-${s.days}d.csv"`).send(lines.join("\n") + "\n");
   });
+}
+
+// Wejścia według kampanii UTM z ostatnich dni (do raportów); tylko liczby, bez danych osobowych.
+export function utmSummary(days: number, now = new Date()) {
+  const n = Math.min(Math.max(Math.floor(days) || 7, 1), 90);
+  const all = ((db as any).stats || {}) as Record<string, StatsDay>;
+  const out: Record<string, number> = {};
+  for (let i = 0; i < n; i++) {
+    const d = all[dayKey(new Date(now.getTime() - i * 86400000))];
+    for (const [k, v] of Object.entries(d?.utm || {})) out[k] = (out[k] || 0) + v;
+  }
+  return Object.entries(out).sort((a, b) => b[1] - a[1]).map(([src, visits]) => ({ src, visits }));
 }

@@ -2,6 +2,7 @@ import crypto from "crypto";
 import type { Express, Request, Response } from "express";
 import { sendMail, smtpConfigured, smtpFrom } from "./mailer";
 import { checkRateLimit } from "./security";
+import { utmSummary } from "./stats";
 import { resetChatPause } from "./chat";
 import { addExempt, checkMailAi, inboxDebug, verifyOfficeSmtp, saveGeminiKeys, isSuppressed, officeConfigured, recordOutreach, lastSentAtMs, sendAsOffice, sentLastHourCount, sentTodayCount, wasSentTo } from "./inbox";
 
@@ -35,6 +36,7 @@ export function registerOutreach(app: Express) {
   // Owner-supplied Gemini keys (one for the website chat, one for e-mail drafts). Stored encrypted; never returned.
   app.post("/api/outreach/smtp-check", async (req, res) => { if (!gate(req, res)) return; res.json({ ok: true, results: await verifyOfficeSmtp() }); });
   app.post("/api/outreach/ai-check", async (req, res) => { if (!gate(req, res)) return; res.json({ ok: true, results: await checkMailAi(), inbox: inboxDebug() }); });
+  app.get("/api/outreach/visits", (req, res) => { if (!gate(req, res)) return; res.json({ ok: true, days: Math.min(Math.max(Number(req.query.days) || 7, 1), 90), campaigns: utmSummary(Number(req.query.days) || 7) }); });
   app.post("/api/outreach/exempt", (req, res) => { if (!gate(req, res)) return; const list = addExempt(String((req.body || {}).email || "")); res.json({ ok: true, count: list.length }); });
   app.post("/api/outreach/keys", (req, res) => {
     if (!gate(req, res)) return;
