@@ -15,3 +15,9 @@ Decyzja właściciela 1.12: wprowadzić od planu 16–22.12. Liczba postów nie 
 ## Kontrola przed i po planowaniu
 - Przed: obraz obejrzany, tekst zgodny z grafiką, marka bez mieszania.
 - Po: odczyt każdego posta z Metricool, porównanie z planem po treści.
+
+## Zasady wzrostu (od 1.12)
+- Pierwsza sekunda każdego filmu: napis z hakiem (liczba, pytanie albo „nie rób tego”).
+- Co tydzień: rolka z największą liczbą komentarzy per marka dostaje 3 warianty haka; mierzymy, który wygrywa.
+- Skrót dzienny dla właściciela od 2.12 (ile postów wyszło, ERROR, wejścia z UTM, oferty, „No thanks”).
+- Oferty: jedna najbardziej bolesna wada z narzędzia + link do wyniku; zgoda na pokazanie wyniku jako opcjonalna linijka.
