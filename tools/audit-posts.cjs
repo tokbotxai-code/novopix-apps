@@ -30,6 +30,7 @@ function audit(brand, posts) {
     if (brand === 'pepsafe') {
       if (!/More at pepsafe\.info/.test(t)) err('brak „More at pepsafe.info”');
       if (!/#pepsafe\b/.test(t)) err('brak #pepsafe');
+      if (/\b(ask|tell|talk to|speak to|consult|check with|see)\s+(your|a)\s+(doctor|gp|pharmacist|healthcare|physician)/i.test(t)) err('porada medyczna („ask/tell your doctor”)');
       const n = (t.match(/#\w+/g) || []).length;
       if (n < 8 || n > 12) warn(`hashtagów ${n} (reguła 8–12)`);
     }
@@ -53,6 +54,7 @@ if (require.main === module) {
       ['novopix', 'We build 3 sites. https://novopix.uk/?x=1 hosting costs £5', ['bez UTM', 'cena hostingu']],
       ['night', 'At 3 a.m. I heard it #a #b', ['hashtag', 'a.m.', 'Part 2']],
       ['pepsafe', 'Fact about NovoPix. #pepsafe', ['inną markę', 'More at']],
+      ['pepsafe', 'Vomiting causes fluid loss. Tell your doctor if symptoms persist.\nMore at pepsafe.info #pepsafe', ['porada medyczna']],
     ];
     let fails = 0;
     const g = audit('novopix', [good.novopix]); if (g.filter((x) => x.level === 'ERR').length) { console.log('FAIL good', g); fails++; } else console.log('PASS good');
