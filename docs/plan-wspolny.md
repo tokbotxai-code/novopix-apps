@@ -29,6 +29,9 @@ Plan 16–22.12: wtorek 8.12, ta sama liczba postów co dziś.
 ## Stan (aktualizuj po każdej zmianie)
 | Dzień | NovoPix | PepSafe | Night |
 |---|---|---|---|
-| 3.12 | sprawdzone | YT na rolce 12:30; TikTok do dodania | YT do dodania |
-| 4–5.12 | poprawione, do sprawdzenia | do zrobienia | do zrobienia |
-| 6–15.12 | w toku | do zrobienia | do zrobienia |
+| 3.12 | linki, UTM, haki poprawione (pkt 3, 4, 6) | rolki: TikTok+YouTube dodane, PENDING | YouTube dodany, PENDING |
+| 4–5.12 | linki, UTM, haki poprawione | rolki: TikTok+YouTube dodane | YouTube dodany |
+| 6–8.12 | linki, UTM poprawione (IG/TikTok); LinkedIn i „free” już poprawne | rolki: TikTok+YouTube dodane | YouTube dodany |
+| 9–15.12 | haki z liczbą poprawione (IG/TikTok) | rolki: TikTok+YouTube dodane | YouTube dodany |
+
+Stan z 3.12 06:30 UTC. Wszystkie zmiany odczytane z odpowiedzi Metricool (PENDING). Pkt 5 (obejrzenie obrazów) i pkt 1 (obca marka) wykonuje sesja główna 2 w następnym przejściu; wynik wpisać tu.
