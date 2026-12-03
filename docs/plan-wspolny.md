@@ -1,0 +1,34 @@
+# Jeden plan i jedne wytyczne (od 3.12.2026)
+
+Dwie sesje, jeden plan. Sesja główna 2 wykonuje, sesja główna sprawdza **tą samą listą**. Nikt nie ma własnych reguł ani własnego zakresu dni.
+
+## Zakres (wspólny): 3–15.12.2026, wszystkie marki, pełna liczba postów
+| Marka | Metricool | Sieci |
+|---|---|---|
+| PepSafe | 7506075 | Instagram, Facebook, TikTok, YouTube |
+| Night | 7593858 | TikTok, Instagram, YouTube |
+| NovoPix | 8044531 | Instagram, TikTok, LinkedIn |
+
+Plan 16–22.12: wtorek 8.12, ta sama liczba postów co dziś.
+
+## Lista kontrolna (każdy post, każdy dzień)
+1. Marka: tekst, grafika i wideo nie pokazują innej marki.
+2. Sieci zgodne z tabelą; filmy (rolki) PepSafe idą też na TikTok i YouTube Shorts, filmy Night też na YouTube Shorts; karty i story tylko IG/FB.
+3. Linki: pełny `https://`, UTM (`utm_source`, `utm_medium`, `utm_campaign`) wszędzie, gdzie jest link do novopix.uk; IG „(link in bio)”, TikTok nie.
+4. Pierwsza linijka NovoPix: haczyk z konkretną liczbą. PepSafe: fakt/ciekawostka. Night: urwane zdanie + pytanie A/B.
+5. Tekst i grafika mówią o tym samym; obraz obejrzany (nic nie ucięte).
+6. Nigdy cena hostingu; „free” tylko z „you pay only for hosting”.
+7. PepSafe: opis kończy „More at pepsafe.info” i `#pepsafe`, pierwszy komentarz standardowy; Night: 5 hashtagów, bez firstCommentText na IG.
+8. Brak ERROR, duplikatów, pustych okien, uciętych opisów.
+
+## Podział
+- **Sesja główna 2:** poprawia i uzupełnia posty według listy, wpisuje wynik do tabeli niżej.
+- **Sesja główna:** czyta w `getScheduledPosts` te same dni tą samą listą i potwierdza lub zgłasza.
+- **Każda nowa reguła:** dopisz ją tutaj i od razu sprawdź wszystkie dni 3–15.12.
+
+## Stan (aktualizuj po każdej zmianie)
+| Dzień | NovoPix | PepSafe | Night |
+|---|---|---|---|
+| 3.12 | sprawdzone | YT na rolce 12:30; TikTok do dodania | YT do dodania |
+| 4–5.12 | poprawione, do sprawdzenia | do zrobienia | do zrobienia |
+| 6–15.12 | w toku | do zrobienia | do zrobienia |
