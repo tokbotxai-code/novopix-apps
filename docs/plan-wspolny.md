@@ -21,6 +21,9 @@ Plan 16–22.12: wtorek 8.12, ta sama liczba postów co dziś.
 7. PepSafe: opis kończy „More at pepsafe.info” i `#pepsafe`, pierwszy komentarz standardowy; Night: 5 hashtagów, bez firstCommentText na IG.
 8. Brak ERROR, duplikatów, pustych okien, uciętych opisów.
 
+## Automatyczna kontrola
+`node tools/audit-posts.cjs <novopix|pepsafe|night> <plik.json>` sprawdza mechanicznie punkty 1–3, 4 (liczba w haku), 6, 7 (plik = odpowiedź `getScheduledPosts` zapisana do JSON). Kod 1 = są błędy. `--selftest` = same PASS. Uruchamiaj przed i po każdym planowaniu; zielony wynik nie zastępuje oglądania obrazu (pkt 5).
+
 ## Podział
 - **Sesja główna 2:** poprawia i uzupełnia posty według listy, wpisuje wynik do tabeli niżej.
 - **Sesja główna:** czyta w `getScheduledPosts` te same dni tą samą listą i potwierdza lub zgłasza.
