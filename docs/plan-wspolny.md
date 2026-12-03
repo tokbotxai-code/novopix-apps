@@ -24,6 +24,8 @@ Plan 16–22.12: wtorek 8.12, ta sama liczba postów co dziś.
 ## Automatyczna kontrola
 `node tools/audit-posts.cjs <novopix|pepsafe|night> <plik.json>` sprawdza mechanicznie punkty 1–3, 4 (liczba w haku), 6, 7 (plik = odpowiedź `getScheduledPosts` zapisana do JSON). Kod 1 = są błędy. `--selftest` = same PASS. Uruchamiaj przed i po każdym planowaniu; zielony wynik nie zastępuje oglądania obrazu (pkt 5).
 
+9. Lektor (`vo`) i napisy na filmie podlegają tym samym regułom co opis (np. brak „tell/ask your doctor”). Po zmianie tekstu: `node tiktok/make.js`, push mp4 do repo PepSafe, nowy URL w Metricool.
+
 ## Podział
 - **Sesja główna 2:** poprawia i uzupełnia posty według listy, wpisuje wynik do tabeli niżej.
 - **Sesja główna:** czyta w `getScheduledPosts` te same dni tą samą listą i potwierdza lub zgłasza.
@@ -38,3 +40,5 @@ Plan 16–22.12: wtorek 8.12, ta sama liczba postów co dziś.
 | 9–15.12 | haki z liczbą poprawione (IG/TikTok) | rolki: TikTok+YouTube dodane | YouTube dodany |
 
 Stan z 3.12 06:30 UTC. Wszystkie zmiany odczytane z odpowiedzi Metricool (PENDING). Pkt 5 (obejrzenie obrazów) i pkt 1 (obca marka) wykonuje sesja główna 2 w następnym przejściu; wynik wpisać tu.
+
+3.12 06:30 UTC: PepSafe fraza „doctor/pharmacist” usunięta z opisów 12 postów i z lektora/napisów 3 filmów (4.12, 5.12, 10.12; nowe mp4 wgrane do Metricool, PENDING). Pozostałe filmy GLP-1 3–15.12 nie miały frazy w slajdach ani lektorze (sprawdzone po post.json).
