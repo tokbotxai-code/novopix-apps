@@ -349,16 +349,19 @@ export async function pollInbox(): Promise<{ ok: boolean; added: number; error?:
   } as any);
   try {
     await client.connect();
-    const lock = await client.getMailboxLock("INBOX");
+    for (const folder of ["INBOX", "Spam"]) {
+    const uidKey = folder === "INBOX" ? "lastUid" : "lastUidSpam";
+    let lock: any;
+    try { lock = await client.getMailboxLock(folder); } catch { continue; }
     try {
       const max = Math.max(0, Number((client.mailbox as any)?.uidNext || 1) - 1);
-      if (!s.settings.lastUid) {
+      if (!(s.settings as any)[uidKey]) {
         // pierwszy odczyt: nie przetwarzamy historii skrzynki
-        s.settings.lastUid = max;
-      } else if (max > s.settings.lastUid) {
-        for await (const msg of client.fetch(`${s.settings.lastUid + 1}:*`, { uid: true, source: true }, { uid: true })) {
-          if (msg.uid <= s.settings.lastUid) continue;
-          s.settings.lastUid = Math.max(s.settings.lastUid, msg.uid);
+        (s.settings as any)[uidKey] = max;
+      } else if (max > (s.settings as any)[uidKey]) {
+        for await (const msg of client.fetch(`${(s.settings as any)[uidKey] + 1}:*`, { uid: true, source: true }, { uid: true })) {
+          if (msg.uid <= (s.settings as any)[uidKey]) continue;
+          (s.settings as any)[uidKey] = Math.max((s.settings as any)[uidKey], msg.uid);
           const p = await simpleParser(msg.source as Buffer);
           const addr = (p.from?.value?.[0]?.address || "").toLowerCase();
           if (!addr || addr.endsWith("@novopix.uk")) continue;
@@ -382,6 +385,7 @@ export async function pollInbox(): Promise<{ ok: boolean; added: number; error?:
         }
       }
     } finally { lock.release(); }
+    }
     s.items = s.items.slice(0, 300);
     try { await retryPending(); } catch { /* ignore */ }
     s.settings.lastPoll = new Date().toISOString(); s.settings.lastError = null;
