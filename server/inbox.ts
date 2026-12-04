@@ -308,6 +308,34 @@ async function retryPending() {
 
 // --- odczyt skrzynki ---
 let polling = false;
+// Diagnostyka: lista folderow skrzynki z liczba wiadomosci i ostatnimi nadawcami (zamaskowani), do szukania odpowiedzi poza INBOX.
+export async function inboxFolders(): Promise<any> {
+  const s = load();
+  if (!officeConfigured()) return { ok: false, error: "not_configured" };
+  const client = new ImapFlow({
+    host: process.env.INBOX_IMAP_HOST || s.settings.imapHost, port: Number(process.env.INBOX_IMAP_PORT) || s.settings.imapPort,
+    secure: process.env.INBOX_IMAP_SECURE ? process.env.INBOX_IMAP_SECURE === "true" : s.settings.imapPort === 993,
+    auth: { user: s.settings.user, pass: officePass() }, logger: false,
+  } as any);
+  try {
+    await client.connect();
+    const out: any[] = [];
+    for (const f of await client.list()) {
+      let n = 0; const last: string[] = [];
+      try {
+        const lock = await client.getMailboxLock(f.path);
+        try {
+          n = Number((client.mailbox as any)?.exists || 0);
+          if (n) for await (const m of client.fetch(`${Math.max(1, n - 4)}:*`, { envelope: true })) last.push(`${(m.envelope?.from?.[0]?.address || "").replace(/(.).+(@.+)/, "$1***$2")} | ${String(m.envelope?.subject || "").slice(0, 50)} | ${m.envelope?.date?.toISOString?.() || ""}`);
+        } finally { lock.release(); }
+      } catch { /* folder not selectable */ }
+      out.push({ path: f.path, exists: n, last });
+    }
+    return { ok: true, folders: out };
+  } catch (e: any) { return { ok: false, error: String(e?.message || e).slice(0, 200) }; }
+  finally { try { await client.logout(); } catch { /* ignore */ } }
+}
+
 export async function pollInbox(): Promise<{ ok: boolean; added: number; error?: string }> {
   const s = load();
   if (polling) return { ok: false, added: 0, error: "busy" };
