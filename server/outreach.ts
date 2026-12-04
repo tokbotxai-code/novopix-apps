@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { promises as dns } from "dns";
 import type { Express, Request, Response } from "express";
 import { sendMail, smtpConfigured, smtpFrom } from "./mailer";
 import { checkRateLimit } from "./security";
@@ -78,6 +79,12 @@ export function registerOutreach(app: Express) {
     if (fromOverride && !/^[a-z0-9._-]+@novopix\.uk$/.test(fromOverride)) return res.status(422).json({ ok: false, reason: "bad_from" });
     if (replyTo && !/^[a-z0-9._-]+@novopix\.uk$/.test(replyTo)) return res.status(422).json({ ok: false, reason: "bad_reply_to" });
     if (isSuppressed(to)) return res.status(409).json({ ok: false, reason: "suppressed" });
+    // Domena bez serwera poczty (brak MX/A) = na pewno odbicie: nie wysyłamy, nie psujemy reputacji nadawcy.
+    try {
+      const dom = to.split("@")[1];
+      const mx = await dns.resolveMx(dom).catch(() => []);
+      if (!mx.length) { const a = await dns.resolve4(dom).catch(() => []); if (!a.length) return res.status(422).json({ ok: false, reason: "no_mail_server" }); }
+    } catch { /* błąd DNS po naszej stronie: nie blokuj */ }
     if (sentTo.has(to) || wasSentTo(to)) return res.status(409).json({ ok: false, reason: "already_sent" });
     if (Math.max(countToday, sentTodayCount()) >= DAILY_MAX) return res.status(429).json({ ok: false, reason: "daily_limit" });
     if (sentLastHourCount() >= HOURLY_MAX) return res.status(429).json({ ok: false, reason: "hourly_limit" });
