@@ -349,8 +349,8 @@ export async function pollInbox(): Promise<{ ok: boolean; added: number; error?:
   } as any);
   try {
     await client.connect();
-    for (const folder of ["INBOX", "Spam"]) {
-    const uidKey = folder === "INBOX" ? "lastUid" : "lastUidSpam";
+    for (const folder of ["INBOX", "Spam", "Archive"]) {
+    const uidKey = folder === "INBOX" ? "lastUid" : folder === "Spam" ? "lastUidSpam" : "lastUidArchive";
     let lock: any;
     try { lock = await client.getMailboxLock(folder); } catch { continue; }
     try {
