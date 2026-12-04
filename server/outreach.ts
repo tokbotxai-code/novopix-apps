@@ -1,4 +1,6 @@
 import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import { promises as dns } from "dns";
 import type { Express, Request, Response } from "express";
 import { sendMail, smtpConfigured, smtpFrom } from "./mailer";
@@ -33,6 +35,69 @@ function gate(req: Request, res: Response): boolean {
 }
 const today = () => new Date().toISOString().slice(0, 10);
 
+async function doSend(b: any): Promise<{ status: number; body: any }> {
+    if (!smtpConfigured()) return { status: 503, body: { ok: false, reason: "not_configured" } };
+    if (day !== today()) { day = today(); countToday = 0; }
+    
+    const to = String(b.to || "").trim().toLowerCase();
+    const subject = String(b.subject || "").trim();
+    const text = String(b.text || "").trim();
+    const fromOverride = b.from ? String(b.from).trim().toLowerCase() : undefined;
+    const replyTo = b.replyTo ? String(b.replyTo).trim().toLowerCase() : undefined;
+    const okMail = (s: string) => /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(s) && s.length <= 120;
+    if (!okMail(to) || /@(?:[a-z0-9-]+\.)*novopix\.uk$/.test(to)) return { status: 422, body: { ok: false, reason: "bad_recipient" } };
+    if (subject.length < 3 || subject.length > 150 || /[\r\n]/.test(subject) || text.length < 40 || text.length > 6000) return { status: 422, body: { ok: false, reason: "bad_content" } };
+    if (fromOverride && !/^[a-z0-9._-]+@novopix\.uk$/.test(fromOverride)) return { status: 422, body: { ok: false, reason: "bad_from" } };
+    if (replyTo && !/^[a-z0-9._-]+@novopix\.uk$/.test(replyTo)) return { status: 422, body: { ok: false, reason: "bad_reply_to" } };
+    if (isSuppressed(to)) return { status: 409, body: { ok: false, reason: "suppressed" } };
+    // Domena bez serwera poczty (brak MX/A) = na pewno odbicie: nie wysyłamy, nie psujemy reputacji nadawcy.
+    try {
+      const dom = to.split("@")[1];
+      const mx = await dns.resolveMx(dom).catch(() => []);
+      if (!mx.length) { const a = await dns.resolve4(dom).catch(() => []); if (!a.length) return { status: 422, body: { ok: false, reason: "no_mail_server" } }; }
+    } catch { /* błąd DNS po naszej stronie: nie blokuj */ }
+    if (sentTo.has(to) || wasSentTo(to)) return { status: 409, body: { ok: false, reason: "already_sent" } };
+    if (Math.max(countToday, sentTodayCount()) >= DAILY_MAX) return { status: 429, body: { ok: false, reason: "daily_limit" } };
+    if (sentLastHourCount() >= HOURLY_MAX) return { status: 429, body: { ok: false, reason: "hourly_limit" } };
+    const waitSec = Math.ceil((lastSentAtMs() + MIN_GAP_SEC * 1000 - Date.now()) / 1000);
+    if (waitSec > 0) return { status: 429, body: { ok: false, reason: "too_soon", retryAfterSec: waitSec } };
+    // Gdy w panelu jest skonfigurowana skrzynka office@, oferty wychodzą z niej (nadawca = office@); w przeciwnym razie z konta SMTP panelu.
+    let out: { ok: true; messageId: string } | { ok: false; reason: string; error?: string };
+    if (officeConfigured()) {
+      const r = await sendAsOffice({ to, subject, text });
+      out = r.ok ? r : { ok: false, reason: "failed", error: r.error };
+    } else {
+      out = await sendMail({ to, subject, text, replyTo, from: fromOverride });
+    }
+    if (!out.ok) return { status: 502, body: { ok: false, reason: out.reason, error: out.error } };
+    recordOutreach(to, subject, text);
+    sentTo.add(to); countToday++;
+    return { status: 200, body: { ok: true, messageId: out.messageId, sentToday: countToday } };
+}
+
+type QItem = { to: string; subject: string; text: string; replyTo?: string; tries: number };
+const queueLog: string[] = [];
+const queueFile = () => path.join(process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(process.cwd(), "data"), "outreach-queue.json");
+function loadQueue(): QItem[] { try { return JSON.parse(fs.readFileSync(queueFile(), "utf-8")) || []; } catch { return []; } }
+function saveQueue(q: QItem[]) { try { fs.mkdirSync(path.dirname(queueFile()), { recursive: true }); fs.writeFileSync(queueFile(), JSON.stringify(q), { mode: 0o600 }); } catch { /* brak zapisu: kolejka zostaje w pamięci następnego odczytu pustą */ } }
+let queueBusy = false;
+async function queueTick() {
+  if (queueBusy) return;
+  const q = loadQueue();
+  if (!q.length) return;
+  queueBusy = true;
+  try {
+    const it = q[0];
+    const r = await doSend({ to: it.to, subject: it.subject, text: it.text, replyTo: it.replyTo });
+    const reason = String(r.body?.reason || "");
+    if (r.status === 429) return; // za wcześnie / limit: spróbuj przy następnym ticku
+    if (r.status === 200) queueLog.push(`${new Date().toISOString()} sent ${it.to.replace(/^(.).*@/, "$1***@")}`);
+    else if (r.status === 502 && ++it.tries < 3) { saveQueue(q); return; }
+    else queueLog.push(`${new Date().toISOString()} drop ${it.to.replace(/^(.).*@/, "$1***@")} ${reason || r.status}`);
+    saveQueue(q.slice(1));
+  } finally { queueBusy = false; }
+}
+
 export function registerOutreach(app: Express) {
   // Owner-supplied Gemini keys (one for the website chat, one for e-mail drafts). Stored encrypted; never returned.
   app.post("/api/outreach/smtp-check", async (req, res) => { if (!gate(req, res)) return; res.json({ ok: true, results: await verifyOfficeSmtp() }); });
@@ -65,42 +130,24 @@ export function registerOutreach(app: Express) {
   });
   app.post("/api/outreach/send", async (req, res) => {
     if (!gate(req, res)) return;
-    if (!smtpConfigured()) return res.status(503).json({ ok: false, reason: "not_configured" });
-    if (day !== today()) { day = today(); countToday = 0; }
-    const b: any = req.body || {};
-    const to = String(b.to || "").trim().toLowerCase();
-    const subject = String(b.subject || "").trim();
-    const text = String(b.text || "").trim();
-    const fromOverride = b.from ? String(b.from).trim().toLowerCase() : undefined;
-    const replyTo = b.replyTo ? String(b.replyTo).trim().toLowerCase() : undefined;
-    const okMail = (s: string) => /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(s) && s.length <= 120;
-    if (!okMail(to) || /@(?:[a-z0-9-]+\.)*novopix\.uk$/.test(to)) return res.status(422).json({ ok: false, reason: "bad_recipient" });
-    if (subject.length < 3 || subject.length > 150 || /[\r\n]/.test(subject) || text.length < 40 || text.length > 6000) return res.status(422).json({ ok: false, reason: "bad_content" });
-    if (fromOverride && !/^[a-z0-9._-]+@novopix\.uk$/.test(fromOverride)) return res.status(422).json({ ok: false, reason: "bad_from" });
-    if (replyTo && !/^[a-z0-9._-]+@novopix\.uk$/.test(replyTo)) return res.status(422).json({ ok: false, reason: "bad_reply_to" });
-    if (isSuppressed(to)) return res.status(409).json({ ok: false, reason: "suppressed" });
-    // Domena bez serwera poczty (brak MX/A) = na pewno odbicie: nie wysyłamy, nie psujemy reputacji nadawcy.
-    try {
-      const dom = to.split("@")[1];
-      const mx = await dns.resolveMx(dom).catch(() => []);
-      if (!mx.length) { const a = await dns.resolve4(dom).catch(() => []); if (!a.length) return res.status(422).json({ ok: false, reason: "no_mail_server" }); }
-    } catch { /* błąd DNS po naszej stronie: nie blokuj */ }
-    if (sentTo.has(to) || wasSentTo(to)) return res.status(409).json({ ok: false, reason: "already_sent" });
-    if (Math.max(countToday, sentTodayCount()) >= DAILY_MAX) return res.status(429).json({ ok: false, reason: "daily_limit" });
-    if (sentLastHourCount() >= HOURLY_MAX) return res.status(429).json({ ok: false, reason: "hourly_limit" });
-    const waitSec = Math.ceil((lastSentAtMs() + MIN_GAP_SEC * 1000 - Date.now()) / 1000);
-    if (waitSec > 0) return res.status(429).json({ ok: false, reason: "too_soon", retryAfterSec: waitSec });
-    // Gdy w panelu jest skonfigurowana skrzynka office@, oferty wychodzą z niej (nadawca = office@); w przeciwnym razie z konta SMTP panelu.
-    let out: { ok: true; messageId: string } | { ok: false; reason: string; error?: string };
-    if (officeConfigured()) {
-      const r = await sendAsOffice({ to, subject, text });
-      out = r.ok ? r : { ok: false, reason: "failed", error: r.error };
-    } else {
-      out = await sendMail({ to, subject, text, replyTo, from: fromOverride });
-    }
-    if (!out.ok) return res.status(502).json({ ok: false, reason: out.reason, error: out.error });
-    recordOutreach(to, subject, text);
-    sentTo.add(to); countToday++;
-    res.json({ ok: true, messageId: out.messageId, sentToday: countToday });
+    const r = await doSend(req.body || {});
+    res.status(r.status).json(r.body);
   });
+  // Kolejka po stronie panelu: wysyła sama, z zachowaniem odstępu i limitów, niezależnie od restartów klienta.
+  app.post("/api/outreach/queue", (req, res) => {
+    if (!gate(req, res)) return;
+    const items = Array.isArray((req.body || {}).items) ? (req.body as any).items.slice(0, 200) : [];
+    const q = loadQueue(); let added = 0;
+    for (const it of items) {
+      const to = String(it?.to || "").trim().toLowerCase();
+      if (!to || q.some((x) => x.to === to)) continue;
+      q.push({ to, subject: String(it.subject || ""), text: String(it.text || ""), replyTo: it.replyTo ? String(it.replyTo) : undefined, tries: 0 });
+      added++;
+    }
+    saveQueue(q);
+    res.json({ ok: true, added, queued: q.length });
+  });
+  app.get("/api/outreach/queue", (req, res) => { if (!gate(req, res)) return; const q = loadQueue(); res.json({ ok: true, queued: q.length, next: q[0]?.to?.replace(/^(.).*@/, "$1***@") || null, log: queueLog.slice(-20) }); });
+  app.delete("/api/outreach/queue", (req, res) => { if (!gate(req, res)) return; saveQueue([]); res.json({ ok: true, queued: 0 }); });
+  setInterval(queueTick, 10_000).unref();
 }
