@@ -4,7 +4,7 @@ import { sendMail, smtpConfigured, smtpFrom } from "./mailer";
 import { checkRateLimit } from "./security";
 import { utmSummary } from "./stats";
 import { resetChatPause } from "./chat";
-import { suppressAddress, addExempt, checkMailAi, inboxDebug, verifyOfficeSmtp, saveGeminiKeys, isSuppressed, officeConfigured, recordOutreach, lastSentAtMs, sendAsOffice, sentLastHourCount, sentTodayCount, wasSentTo } from "./inbox";
+import { pollInbox, suppressAddress, addExempt, checkMailAi, inboxDebug, verifyOfficeSmtp, saveGeminiKeys, isSuppressed, officeConfigured, recordOutreach, lastSentAtMs, sendAsOffice, sentLastHourCount, sentTodayCount, wasSentTo } from "./inbox";
 
 // Sender for a few hand-checked business offers (decision of the owner, 29.11). Protected by a secret token; only its SHA-256 is stored here.
 // Limits: 20 messages per UTC day, 6 per hour, at least 3 minutes apart, one message per recipient per process lifetime, recipients outside novopix.uk only.
@@ -35,6 +35,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function registerOutreach(app: Express) {
   // Owner-supplied Gemini keys (one for the website chat, one for e-mail drafts). Stored encrypted; never returned.
   app.post("/api/outreach/smtp-check", async (req, res) => { if (!gate(req, res)) return; res.json({ ok: true, results: await verifyOfficeSmtp() }); });
+  app.post("/api/outreach/poll", async (req, res) => { if (!gate(req, res)) return; res.json({ ok: true, result: await pollInbox(), inbox: inboxDebug() }); });
   app.post("/api/outreach/ai-check", async (req, res) => { if (!gate(req, res)) return; res.json({ ok: true, results: await checkMailAi(), inbox: inboxDebug() }); });
   app.get("/api/outreach/visits", (req, res) => { if (!gate(req, res)) return; res.json({ ok: true, days: Math.min(Math.max(Number(req.query.days) || 7, 1), 90), campaigns: utmSummary(Number(req.query.days) || 7) }); });
   app.post("/api/outreach/suppress", (req, res) => { if (!gate(req, res)) return; const e = String((req.body || {}).email || "").trim().toLowerCase(); if (!/^@?[^\s@]+(@[^\s@]+)?\.[a-z]{2,}$/.test(e)) return res.status(422).json({ ok: false }); const n = suppressAddress(e); res.json({ ok: true, suppressed: isSuppressed(e.startsWith("@") ? "x" + e : e), count: n }); });

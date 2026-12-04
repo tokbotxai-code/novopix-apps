@@ -169,7 +169,7 @@ export async function checkMailAi(): Promise<{ model: string; ok: boolean; error
   return out;
 }
 export function addExempt(email: string): string[] { const st = load(); const e = email.trim().toLowerCase(); if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e)) { st.settings.exempt = Array.from(new Set([...(st.settings.exempt || []), e])); save(); } return st.settings.exempt || []; }
-export function inboxDebug() { const st = load(); return { autoSend: st.settings.autoSend !== false, enabled: st.settings.enabled, smtp: `${st.settings.smtpHost}:${st.settings.smtpPort}`, items: st.items.slice(0, 8).map((i) => ({ from: i.from.replace(/(.).+(@.+)/, "$1***$2"), status: i.status, auto: !!i.autoSent, draftReal: i.draftReal, err: i.aiError, age: Math.round((Date.now() - Date.parse(i.receivedAt)) / 60000) })) }; }
+export function inboxDebug() { const st = load(); return { lastPoll: st.settings.lastPoll, lastError: st.settings.lastError, lastUid: st.settings.lastUid, autoSend: st.settings.autoSend !== false, enabled: st.settings.enabled, smtp: `${st.settings.smtpHost}:${st.settings.smtpPort}`, items: st.items.slice(0, 8).map((i) => ({ from: i.from.replace(/(.).+(@.+)/, "$1***$2"), status: i.status, auto: !!i.autoSent, draftReal: i.draftReal, err: i.aiError, age: Math.round((Date.now() - Date.parse(i.receivedAt)) / 60000) })) }; }
 export async function sendAsOffice(m: { to: string; subject: string; text: string; inReplyTo?: string; references?: string }): Promise<{ ok: true; messageId: string; smtp?: string } | { ok: false; error: string }> {
   if (!officeConfigured()) return { ok: false, error: "not_configured" };
   let lastErr = "";
