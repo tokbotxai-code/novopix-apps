@@ -104,6 +104,12 @@ function addSuppressed(email: string) {
   const s = load();
   if (e && !s.suppress.includes(e)) s.suppress.push(e);
 }
+export function suppressAddress(email: string): number {
+  const e = String(email || "").trim().toLowerCase();
+  const st = load();
+  if (/^@?[^\s@]+(@[^\s@]+)?\.[a-z]{2,}$/.test(e) && !st.suppress.includes(e)) { st.suppress.push(e); save(); }
+  return st.suppress.length;
+}
 export function wasSentTo(email: string): boolean { return !!load().sent[String(email || "").trim().toLowerCase()]; }
 export function sentTodayCount(): number { const d = new Date().toISOString().slice(0, 10); return Object.values(load().sent).filter((x) => x.at.slice(0, 10) === d).length; }
 export function sentLastHourCount(): number { const since = Date.now() - 3600000; return Object.values(load().sent).filter((x) => Date.parse(x.at) >= since).length; }

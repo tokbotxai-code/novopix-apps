@@ -200,3 +200,15 @@ test("maintenance: daily backup (no secrets) and Monday report are e-mailed once
   assert.ok(!mails.join("\n").includes("SECRETPASS"));
   smtp.close();
 });
+
+test("inbox: suppressAddress adds an address and a whole domain, and persists", async () => {
+  const m = await import("../inbox");
+  assert.equal(m.isSuppressed("info@embers-test.co.uk"), false);
+  m.suppressAddress("Info@Embers-Test.co.uk");
+  assert.equal(m.isSuppressed("info@embers-test.co.uk"), true);
+  assert.equal(m.isSuppressed("other@embers-test.co.uk"), false);
+  m.suppressAddress("@whole-domain-test.co.uk");
+  assert.equal(m.isSuppressed("anyone@whole-domain-test.co.uk"), true);
+  const before = m.suppressAddress("not an address");
+  assert.equal(m.suppressAddress("info@embers-test.co.uk"), before);
+});
