@@ -326,7 +326,7 @@ export async function inboxFolders(): Promise<any> {
         const lock = await client.getMailboxLock(f.path);
         try {
           n = Number((client.mailbox as any)?.exists || 0);
-          if (n) for await (const m of client.fetch(`${Math.max(1, n - 4)}:*`, { envelope: true })) last.push(`${(m.envelope?.from?.[0]?.address || "").replace(/(.).+(@.+)/, "$1***$2")} | ${String(m.envelope?.subject || "").slice(0, 50)} | ${m.envelope?.date?.toISOString?.() || ""}`);
+          if (n) for await (const m of client.fetch(`${Math.max(1, n - 4)}:*`, { envelope: true })) last.push(`${(m.envelope?.from?.[0]?.address || "").replace(/(.).+(@.+)/, "$1***$2")} | ${String(m.envelope?.subject || "").slice(0, 50)} | ${String(m.envelope?.date || "")}`);
         } finally { lock.release(); }
       } catch { /* folder not selectable */ }
       out.push({ path: f.path, exists: n, last });
