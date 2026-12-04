@@ -17,6 +17,11 @@ Repo: skaner, panel (agency), FridgeBite, PantryPal. Kontakt wszędzie contact@n
 - Odbiorcy (decyzja właściciela 2.12: tylko firmy w UK, filtr „tylko Ltd z Companies House” zdjęty): firmy z UK, które na swojej stronie występują jako spółka (Ltd, Limited), z publicznym adresem **rolowym** (info@, office@, hello@, contact@, enquiries@, admin@) na własnej stronie; adresów imiennych i osób prywatnych nie bierz. Poza UK i Polska: nie wysyłamy. Sprawdź w Companies House, że firma nie jest rozwiązana (Dissolved). „No thanks” respektujemy na stałe.
 - Pomiar strony wyłącznie narzędziem `tools/site-measure.cjs` (`--selftest` = same PASS). Brak atrybutu alt to wada, pusty alt na grafice ozdobnej nie. Do maila wolno wpisać tylko uwagi zwrócone jako `findings` w danym uruchomieniu; firma musi mieć `qualifies: true`. Przed wysyłką zmierz stronę ponownie i sprawdź Companies House.
 
+## Ceny i słownictwo (decyzja właściciela 4.12)
+- **Cen nie podnosimy** (zostają £349 / £599 / £1,099, opieka od £29.99). Propozycje podwyżek z dokumentu „plan rozwoju” nie obowiązują.
+- Słowa „compliance”/„compliant”/„guarantee” tylko w zastrzeżeniach („not a certificate of compliance”), nigdy w tytułach, ofercie ani poradnikach. Zamiast tego: „readiness review”, „what the EAA means for your website”.
+- Oferty do firm UK: promocja „30 websites for free, you pay only for hosting” może być w pierwszym mailu (nigdy cena hostingu); temat z konkretnym wynikiem pomiaru, jedna konkretna uwaga z liczbą z `findings`, UTM (`utm_source=email&utm_medium=outreach&utm_campaign=outreach-RRRRMMDD`), jedna prośba („reply YES”), do ok. 80 słów, linijka „reply no thanks”. Każdą odpowiedź od firmy wpisz przez `POST /api/outreach/suppress` (adres lub `@domena`), gdy to rezygnacja.
+
 ## Social media NovoPix
 - Metricool marka 8044531 (IG nov_opix, TikTok novopix.studio, LinkedIn; brak Facebooka). Instagram: obraz 12:30 UK + rolka 19:00 UK; TikTok: zdjęcie 12:31 + film 18:30. Linki w opisach z UTM: `?utm_source=<instagram|tiktok|linkedin>&utm_medium=<post|reel|bio>&utm_campaign=<temat-RRRRMMDD>`; zaproszenie „Want a demo of your idea? See novopix.uk”. Tylko prawdziwe dane i ceny z novopix.uk/pricing/. Promocja: do 30 stron za darmo, klient płaci tylko hosting; **nigdy nie podajemy ceny hostingu**.
 
