@@ -31,6 +31,15 @@ Plan 16–22.12: wtorek 8.12, ta sama liczba postów co dziś.
 - **Sesja główna:** czyta w `getScheduledPosts` te same dni tą samą listą i potwierdza lub zgłasza.
 - **Każda nowa reguła:** dopisz ją tutaj i od razu sprawdź wszystkie dni 3–15.12.
 
+## Wytyczne działania (decyzja właściciela 4.12: rozwiązania, nie liczby)
+1. **Przed planowaniem:** `tools/audit-posts.cjs` na każdym dniu; obraz obejrzany; dopiero potem zapis w Metricool.
+2. **Po każdej nowej regule:** natychmiast przejrzyj wszystkie zaplanowane dni 3–15.12 (nie wybrany zakres) i popraw.
+3. **Wideo:** lektor i napisy na filmie podlegają tym samym regułom co opis.
+4. **Odpowiedzi od firm:** codziennie rano `POST /api/outreach/ai-check`; każda rezygnacja ("no thanks", "not interested", "stop") od razu przez `POST /api/outreach/suppress`; reszta odpowiedzi do właściciela w jednym zdaniu z propozycją odpowiedzi.
+5. **Oferty:** szablon z `docs/handover-sesja-glowna.md` sekcja 5, promocja w pierwszym mailu, cen nie podnosimy.
+6. **Raport do właściciela:** maks. 5 linijek: co zmieniło się na lepsze, co naprawione, co musi zrobić właściciel (jeśli coś). Bez tabel liczb, chyba że właściciel o nie poprosi.
+7. **Znaleziony błąd:** napraw i dopisz regułę tak, żeby się nie powtórzył (narzędzie, lista kontrolna albo CLAUDE.md), nie tylko poprawka jednego posta.
+
 ## Stan (aktualizuj po każdej zmianie)
 | Dzień | NovoPix | PepSafe | Night |
 |---|---|---|---|
