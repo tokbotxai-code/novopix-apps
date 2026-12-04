@@ -375,6 +375,15 @@ export async function pollInbox(): Promise<{ ok: boolean; added: number; error?:
             status: kind === "unsubscribe" ? "unsub" : kind === "auto" ? "ignored" : "new", draft: "",
           };
           if (kind === "unsubscribe") addSuppressed(addr);
+          if (kind === "auto" && /mailer-daemon|postmaster/i.test(addr)) {
+            // Odbicie (bounce): trwały błąd adresata (550/5.1.1) = adres nie istnieje, wpisz na listę wypisanych.
+            const raw = String(p.text || "");
+            if (/permanent|5\.1\.[01]|user unknown|recipient not found|does not exist|no such user/i.test(raw)) {
+              const m = raw.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || [];
+              const bad = m.map((x) => x.toLowerCase()).find((x) => !x.endsWith("@novopix.uk") && !/mailer-daemon|postmaster/.test(x));
+              if (bad) addSuppressed(bad);
+            }
+          }
           if (kind === "reply") {
             const d = await draftReply(item);
             if (d.ok) { item.draft = d.text; item.status = "draft"; item.draftReal = !!(d as any).real; } else item.aiError = d.error;
