@@ -11,9 +11,9 @@ import { inboxFolders, pollInbox, suppressAddress, addExempt, checkMailAi, inbox
 // Several operators may hold a token (the offers session and the main session); only SHA-256 hashes are stored.
 const TOKEN_SHA256S = ["72e5c9a689b90643a9bbc55ae8b11aa2bbfb015f29110b5cbe3a687c83c59b28", "6c3719a2c5004aa4705adb6ace56caf5cd9975c89f967df2e947757231536a4e", "2fc5581c85515f2a6e6047579e53af195fc6be52559f108af45b1d29a6bcd521", "229358bc5187e7561df9ce539ed912437bea481928d3bf49b4678295a0de0489", "32dedffe001dc41f520940188719cbd80d5895b90ec58096da09ab8f5f90afa8"];
 // Bezpiecznik, nie ograniczenie: Spacemail blokuje konta, które wysyłają zrywami, a czarna lista domeny zepsułaby też zwykłą pocztę. Zmiana: OUTREACH_DAILY_MAX / OUTREACH_HOURLY_MAX.
-const DAILY_MAX = Number(process.env.OUTREACH_DAILY_MAX) || 30;
-const HOURLY_MAX = Number(process.env.OUTREACH_HOURLY_MAX) || 6;
-const MIN_GAP_SEC = Number(process.env.OUTREACH_MIN_GAP_SEC) || 180; // spokojne tempo: min. 3 minuty między wiadomościami
+const DAILY_MAX = Number(process.env.OUTREACH_DAILY_MAX) || 150;
+const HOURLY_MAX = Number(process.env.OUTREACH_HOURLY_MAX) || 40;
+const MIN_GAP_SEC = Number(process.env.OUTREACH_MIN_GAP_SEC) || 45; // spokojne tempo: min. 45 s między wiadomościami (decyzja właściciela 4.12: na maxa)
 const sentTo = new Set<string>();
 let day = "";
 let countToday = 0;
