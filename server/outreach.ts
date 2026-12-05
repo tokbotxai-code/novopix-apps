@@ -50,6 +50,10 @@ async function doSend(b: any): Promise<{ status: number; body: any }> {
     if (fromOverride && !/^[a-z0-9._-]+@novopix\.uk$/.test(fromOverride)) return { status: 422, body: { ok: false, reason: "bad_from" } };
     if (replyTo && !/^[a-z0-9._-]+@novopix\.uk$/.test(replyTo)) return { status: 422, body: { ok: false, reason: "bad_reply_to" } };
     if (isSuppressed(to)) return { status: 409, body: { ok: false, reason: "suppressed" } };
+    // Limity i odstęp sprawdzamy przed zapytaniem DNS: kolejka pyta co 10 s, a DNS ma kosztować tylko wtedy, gdy wysyłka jest możliwa.
+    if (Math.max(countToday, sentTodayCount()) >= DAILY_MAX) return { status: 429, body: { ok: false, reason: "daily_limit" } };
+    if (sentLastHourCount() >= HOURLY_MAX) return { status: 429, body: { ok: false, reason: "hourly_limit" } };
+    { const w = Math.ceil((lastSentAtMs() + MIN_GAP_SEC * 1000 - Date.now()) / 1000); if (w > 0) return { status: 429, body: { ok: false, reason: "too_soon", retryAfterSec: w } }; }
     // Domena bez serwera poczty (brak MX/A) = na pewno odbicie: nie wysyłamy, nie psujemy reputacji nadawcy.
     try {
       const dom = to.split("@")[1];
