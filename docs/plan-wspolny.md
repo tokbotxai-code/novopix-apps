@@ -47,6 +47,7 @@ Plan 16–22.12: wtorek 8.12, ta sama liczba postów co dziś.
 | 4–5.12 | linki, UTM, haki poprawione | rolki: TikTok+YouTube dodane | YouTube dodany |
 | 6–8.12 | linki, UTM poprawione (IG/TikTok); LinkedIn i „free” już poprawne | rolki: TikTok+YouTube dodane | YouTube dodany |
 | 9–15.12 | haki z liczbą poprawione (IG/TikTok) | rolki: TikTok+YouTube dodane | YouTube dodany |
+| 16–22.12 | 8.12: 49 postów (7/dzień: IG, TikTok, LinkedIn, rolki IG+TikTok) zaplanowane jako kopie 9–15.12 z nowymi UTM; PENDING | zlecone sesji potomnej 8.12 (10–11/dzień) | zlecone sesji potomnej 8.12 (6/dzień) |
 
 Stan z 3.12 06:30 UTC. Wszystkie zmiany odczytane z odpowiedzi Metricool (PENDING). Pkt 5 (obejrzenie obrazów) i pkt 1 (obca marka) wykonuje sesja główna 2 w następnym przejściu; wynik wpisać tu.
 
