@@ -44,7 +44,7 @@ import { hostOf } from "./server/resultPage";
 import { sendMail, alertRecipient } from "./server/mailer";
 import { registerOutreach } from "./server/outreach";
 import { registerChat } from "./server/chat";
-import { registerTranscribe } from "./server/transcribe";
+import { registerTranscribe, registerOneThing } from "./server/transcribe";
 import { registerInboxRoutes, startInbox } from "./server/inbox";
 import { registerAgencyOfferRoutes } from "./server/routes/agencyOffers";
 import { registerAgencyBulkRoutes } from "./server/routes/agencyBulk";
@@ -801,6 +801,7 @@ if (APP_MODE === "agency") {
   registerOutreach(app);
   registerChat(app);
   registerTranscribe(app);
+  registerOneThing(app);
   // Lead left in the website chat: same pipeline as the contact form (CRM client + notification), marked with its source.
   const leadCors = (req: any, res: any) => { const o = String(req.headers.origin || ""); if (o === "https://novopix.uk" || o === "https://www.novopix.uk") { res.setHeader("Access-Control-Allow-Origin", o); res.setHeader("Vary", "Origin"); } res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS"); res.setHeader("Access-Control-Allow-Headers", "content-type"); };
   app.options("/api/chat/lead", (req, res) => { leadCors(req, res); res.sendStatus(204); });
