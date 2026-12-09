@@ -18,6 +18,11 @@ Repo: skaner, panel (agency), FridgeBite, PantryPal. Kontakt wszędzie contact@n
 - Odbiorcy (decyzja właściciela 2.12: tylko firmy w UK, filtr „tylko Ltd z Companies House” zdjęty): firmy z UK, które na swojej stronie występują jako spółka (Ltd, Limited), z publicznym adresem **rolowym** (info@, office@, hello@, contact@, enquiries@, admin@) na własnej stronie; adresów imiennych i osób prywatnych nie bierz. Poza UK i Polska: nie wysyłamy. Sprawdź w Companies House, że firma nie jest rozwiązana (Dissolved). „No thanks” respektujemy na stałe.
 - Pomiar strony wyłącznie narzędziem `tools/site-measure.cjs` (`--selftest` = same PASS). Brak atrybutu alt to wada, pusty alt na grafice ozdobnej nie. Do maila wolno wpisać tylko uwagi zwrócone jako `findings` w danym uruchomieniu; firma musi mieć `qualifies: true`. Przed wysyłką zmierz stronę ponownie i sprawdź Companies House.
 
+## Strategia sprzedaży (decyzja właściciela 9.12)
+- Nie konkurujemy ceną z „tanim AI”. Sprzedajemy: (1) **darmową stronę** z promocji (płaci tylko hosting, nigdy cena hostingu) jako wejście, (2) **stałą opiekę od £29.99/mies.** (kopie, aktualizacje, monitoring, człowiek, do którego można napisać), (3) specjalizację w **branżach z poradników** (`novopix.uk/websites-for/`: elektrycy, hydraulicy, dekarze itd.).
+- Mail do firmy: wada z `findings` z liczbą → „we fix it and look after the site so you don't have to” → darmowa strona albo opieka od £29.99/mies. → „reply YES”. Bez ścigania się ceną budowy. Najpierw firmy z branż, dla których mamy poradnik (link do poradnika tej branży z UTM).
+- Posty NovoPix: co najmniej 2 w tygodniu o opiece lub darmowej stronie, haczyk z liczbą.
+
 ## Ceny i słownictwo (decyzja właściciela 4.12)
 - **Cen nie podnosimy** (zostają £349 / £599 / £1,099, opieka od £29.99). Propozycje podwyżek z dokumentu „plan rozwoju” nie obowiązują.
 - Słowa „compliance”/„compliant”/„guarantee” tylko w zastrzeżeniach („not a certificate of compliance”), nigdy w tytułach, ofercie ani poradnikach. Zamiast tego: „readiness review”, „what the EAA means for your website”.
