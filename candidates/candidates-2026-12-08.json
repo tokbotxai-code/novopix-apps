@@ -825,5 +825,35 @@
    "adres": "1 Green Road, Reading, England RG6 7BS",
    "sic": "43910"
   }
- ]
+ ],
+ "etap2_strony_najpierw": {
+  "opis": "odwrocona kolejnosc (zgoda parent 9.12): strona -> CH. Pomiar site-measure.cjs 9.12.",
+  "niedopasowane_do_CH": [
+   {
+    "firma": "BCS Electrics Ltd",
+    "strona": "https://www.bcselectrics.co.uk/",
+    "email": "info@bcselectrics.co.uk",
+    "qualifies": true,
+    "findings": [
+     "Strona 405px na telefonie 390px (przewijanie w bok)",
+     "4 z 4 naglowkow h1 puste"
+    ],
+    "uwaga": "adres 40 Charlton Grove LS9 9JT pasuje do 3 aktywnych spolek w CH (16188632 BCS ELECTRICS CONTRACTING LTD, 07074828 B.C.S. ELECTRICS (HOLDINGS) LIMITED, 00406364 B.C.S.ELECTRICS LIMITED); stopka strony nie podaje numeru, wiec nie wybieram bez potwierdzenia"
+   }
+  ],
+  "odrzucone": [
+   {
+    "firma": "GD Electrical Specialists Ltd",
+    "powod": "qualifies false, brak findings"
+   },
+   {
+    "firma": "Leeds Electrical Contractors Ltd",
+    "powod": "qualifies false (tylko brak redirectu http->https)"
+   },
+   {
+    "firma": "E Fletcher & Sons Ltd",
+    "powod": "home zwraca 404 przy pomiarze, pomiar niewiarygodny"
+   }
+  ]
+ }
 }
