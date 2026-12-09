@@ -28,6 +28,8 @@ Repo: skaner, panel (agency), FridgeBite, PantryPal. Kontakt wszędzie contact@n
 ## Social media NovoPix
 - Metricool marka 8044531 (IG nov_opix, TikTok novopix.studio, LinkedIn; brak Facebooka). Instagram: obraz 12:30 UK + rolka 19:00 UK; TikTok: zdjęcie 12:31 + film 18:30. Linki w opisach z UTM: `?utm_source=<instagram|tiktok|linkedin>&utm_medium=<post|reel|bio>&utm_campaign=<temat-RRRRMMDD>`; zaproszenie „Want a demo of your idea? See novopix.uk”. Tylko prawdziwe dane i ceny z novopix.uk/pricing/. Promocja: do 30 stron za darmo, klient płaci tylko hosting; **nigdy nie podajemy ceny hostingu**.
 
+- **Filmy (od 9.12):** każdy film z lektorem (Kokoro, głos bf_emma) i 30 kl./s; przed planowaniem `ffprobe` (r_frame_rate 30/1) i `volumedetect` (mean_volume powyżej -40 dB). Cisza (-91 dB) albo 15 kl./s = film nie idzie do planu.
+
 ## Test ścieżek
 - Każda zmiana kończy się przejściem pełnej ścieżki jak nowy klient osobno w EN i PL (wejście, wybór języka, główna akcja, sprawdzenie WYNIKU: pobrany plik, mail, liczby). Pytaj: skąd użytkownik wie, że funkcja istnieje? Makiety i grafiki produktów to prawdziwe zrzuty ekranu.
 
