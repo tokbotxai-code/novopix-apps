@@ -223,3 +223,14 @@ export function utmSummary(days: number, now = new Date()) {
   }
   return Object.entries(out).sort((a, b) => b[1] - a[1]).map(([src, visits]) => ({ src, visits }));
 }
+
+// One Thing usage: daily totals of the app's anonymous events (/one-thing/app = opened, /one-thing/ev/* = actions).
+export function oneThingSummary(days: number, now = new Date()) {
+  const n = Math.min(Math.max(days || 7, 1), 90), all = ((db as any).stats || {}) as Record<string, StatsDay>, out: Array<{ date: string; [k: string]: number | string }> = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const key = dayKey(new Date(now.getTime() - i * 86400000)), d = all[key], row: any = { date: key };
+    if (d) for (const [k, r] of Object.entries(d.pages)) { const m = k.match(/^(?:novopix\.uk)?\/one-thing\/(app|ev\/[a-z]+)$/) || k.match(/\/one-thing\/(app|ev\/[a-z]+)$/); if (m) { row[m[1] + "_views"] = (row[m[1] + "_views"] || 0) + r.v; row[m[1] + "_people"] = (row[m[1] + "_people"] || 0) + r.u; } }
+    out.push(row);
+  }
+  return out;
+}

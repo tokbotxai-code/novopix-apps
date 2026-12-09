@@ -3,7 +3,8 @@ import { GoogleGenAI } from "@google/genai";
 import fs from "fs";
 import path from "path";
 import { checkRateLimit } from "./security";
-import { chatGeminiKey, noteAi } from "./inbox";
+import { chatGeminiKey, noteAi, sendAsOffice, officeConfigured } from "./inbox";
+import { sendMail, smtpConfigured } from "./mailer";
 
 // One Thing (novopix.uk/one-thing/): turns a short voice clip into a task line. Audio is processed in memory and never stored.
 const ORIGINS = new Set(["https://novopix.uk", "https://www.novopix.uk"]);
@@ -72,7 +73,7 @@ const syncDir = () => path.join(process.env.DATA_DIR ? path.resolve(process.env.
 const idOk = (v: unknown) => typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
 
 export function registerOneThing(app: Express) {
-  for (const r of ["/api/steps", "/api/sync/push", "/api/sync/pull"]) app.options(r, (req, res) => { cors(req, res); res.sendStatus(204); });
+  for (const r of ["/api/steps", "/api/sync/push", "/api/sync/pull", "/api/feedback"]) app.options(r, (req, res) => { cors(req, res); res.sendStatus(204); });
   const gate = (req: Request, res: Response, key: string, n: number) => {
     cors(req, res);
     const o = String(req.headers.origin || "");
@@ -128,4 +129,23 @@ export function registerOneThing(app: Express) {
     if (!fs.existsSync(f)) return res.json({ ok: true, found: false });
     try { const j = JSON.parse(fs.readFileSync(f, "utf8")); res.json({ ok: true, found: true, blob: j.blob, at: j.at }); } catch { res.status(500).json({ ok: false }); }
   });
+  // One Thing feedback: kept in a small file and e-mailed to contact@ when mail is configured. No account, optional reply address.
+  app.post("/api/feedback", async (req, res) => {
+    if (!gate(req, res, "fb", 5)) return;
+    const text = String(req.body?.text || "").replace(/\s+\n/g, "\n").trim().slice(0, 2000);
+    const email = String(req.body?.email || "").trim().slice(0, 120);
+    const okMail = !email || /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email);
+    if (text.length < 3 || !okMail) return res.status(422).json({ ok: false, error: "bad_input" });
+    const item = { at: new Date().toISOString(), app: "one-thing", lang: req.body?.lang === "pl" ? "pl" : "en", text, email: email || undefined };
+    try {
+      fs.mkdirSync(path.dirname(fbFile()), { recursive: true });
+      let all: any[] = []; try { all = JSON.parse(fs.readFileSync(fbFile(), "utf8")); } catch {}
+      all.unshift(item); fs.writeFileSync(fbFile(), JSON.stringify(all.slice(0, 500)));
+    } catch (e: any) { console.error("[feedback]", String(e?.message || e).slice(0, 120)); return res.status(500).json({ ok: false }); }
+    const subject = `One Thing feedback (${item.lang})`, body = `${text}\n\nReply to: ${email || "(not given)"}\nTime: ${item.at}`;
+    try { if (smtpConfigured()) await sendMail({ to: "contact@novopix.uk", subject, text: body, replyTo: email || undefined }); else if (officeConfigured()) await sendAsOffice({ to: "contact@novopix.uk", subject, text: body }); } catch {}
+    res.json({ ok: true });
+  });
 }
+export function oneThingFeedback(): any[] { try { return JSON.parse(fs.readFileSync(fbFile(), "utf8")); } catch { return []; } }
+const fbFile = () => path.join(process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(process.cwd(), "data"), "ot-feedback.json");
