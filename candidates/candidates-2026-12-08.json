@@ -1,0 +1,829 @@
+{
+ "status": "etap 1 z 3: tylko Companies House (aktywne Ltd, SIC 43210/43220/43310/43341/43910, adres w duzym miescie). Brak stron, maili i pomiarow - zadna firma nie jest jeszcze kandydatem do wysylki.",
+ "stan_wyszukiwania_www": "przetestowano 1 firme (Mersey Electrical Ltd): brak strony w wynikach. Reszta wstrzymana limitem 5h.",
+ "qualified": [],
+ "ch_pool": [
+  {
+   "ch": "SC036181",
+   "firma": "GALLOWAY GROUP LTD.",
+   "adres": "G1 5 George Square, Glasgow G2 1DY",
+   "sic": "43210"
+  },
+  {
+   "ch": "12013809",
+   "firma": "WN NETWORKS LTD",
+   "adres": "68 Holgate Road, Sheffield, United Kingdom S5 9LG",
+   "sic": "43210"
+  },
+  {
+   "ch": "11804301",
+   "firma": "HHS ELECTRICAL LIMITED",
+   "adres": "102 Newthorpe Common, Newthorpe, Nottingham, England NG16 2EH",
+   "sic": "43210"
+  },
+  {
+   "ch": "11346812",
+   "firma": "MERSEY ELECTRICAL LTD",
+   "adres": "Suite 304 C/O Venture Finance Management, Suite 304, Cotton Exchange, Liverpool, United Kingdom L3 9LQ",
+   "sic": "43210"
+  },
+  {
+   "ch": "08449561",
+   "firma": "ROBERTS CONTRACTING LTD",
+   "adres": "18 St. Marys Crescent, Ruddington, Nottingham NG11 6FQ",
+   "sic": "43210"
+  },
+  {
+   "ch": "12458714",
+   "firma": "EGHIMMEL LTD",
+   "adres": "12458714: COMPANIES HOUSE DEFAULT ADDRESS, Cardiff CF14 8LH",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC532560",
+   "firma": "MK FIRE PROTECTION ENGINEERS LTD",
+   "adres": "Suite 341 4th Floor 93 Hope Street, Glasgow, Scotland G2 6LD",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC386356",
+   "firma": "WHITELAW ELECTRICAL SERVICES LIMITED",
+   "adres": "28 Linndale Oval, Castlemilk, Glasgow G45 9QT",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC389225",
+   "firma": "TD ELECTRICS LIMITED",
+   "adres": "24 Sunart Road, Bishopbriggs, Glasgow G64 1HN",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC389361",
+   "firma": "FIRTH ELECTRICAL AND PROPERTY SERVICES LIMITED",
+   "adres": "103 Glasgow Road, Bathgate, West Lothian EH48 2QN",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC587135",
+   "firma": "GMCL CONTRACTS LTD",
+   "adres": "Flat 0/3, 9 Oatlands Square, Glasgow, Scotland G5 0GZ",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC613952",
+   "firma": "G1 PROPERTY MAINTENANCE LTD",
+   "adres": "88 Orr Street, Glasgow, Scotland G40 2QF",
+   "sic": "43310"
+  },
+  {
+   "ch": "SC626396",
+   "firma": "SL ELECTRICS LTD",
+   "adres": "1 Glenburn Road, East Kilbride, Glasgow, Scotland G74 5BA",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC769185",
+   "firma": "ECOHANCE GROUP LTD",
+   "adres": "109/14 Swanston Road, Edinburgh, Scotland EH10 7DS",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC508684",
+   "firma": "SCOTT MCDADE LTD",
+   "adres": "9 9 Mansel Street, Glasgow, Scotland G21 4JJ",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC483392",
+   "firma": "OEB ELECTRICAL SERVICES LTD",
+   "adres": "1 Moray Place, Kirkintilloch, Glasgow G66 3SR",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC509029",
+   "firma": "MG TECHNICAL LIMITED",
+   "adres": "54 Pleaknowe Crescent, Chryston, Glasgow, Scotland G69 0LQ",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC599984",
+   "firma": "M & G BROWN ELECTRICAL LTD",
+   "adres": "24 Cranbrooke Drive, Glasgow, United Kingdom G20 0LX",
+   "sic": "43210"
+  },
+  {
+   "ch": "09924782",
+   "firma": "S J ROSE ELECTRICAL CONTRACTORS LTD",
+   "adres": "25 Highfield Avenue, Melton Mowbray, Leicestershire, United Kingdom LE13 0NQ",
+   "sic": "43210"
+  },
+  {
+   "ch": "10110489",
+   "firma": "BUXTON ELECTRICAL CONTRACTORS LTD",
+   "adres": "48 Manchester Road, Buxton, Derbyshire SK17 6SY",
+   "sic": "43210"
+  },
+  {
+   "ch": "10682172",
+   "firma": "AP WOOD LIMITED",
+   "adres": "10 Meadow Street Avonmouth, Bristol, England BS11 9AR",
+   "sic": "43210"
+  },
+  {
+   "ch": "11206868",
+   "firma": "KEARNEY ELECTRICAL LIMITED",
+   "adres": "25 Darlington Road, Manchester, England M20 1JB",
+   "sic": "43210"
+  },
+  {
+   "ch": "11187150",
+   "firma": "SAFE BRIGHT LIMITED",
+   "adres": "The Masters House, 92a Arundel Street, Sheffield, United Kingdom S1 4RE",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC640595",
+   "firma": "EUROCAM FACILITIES MANAGEMENT LIMITED",
+   "adres": "201-211 Wallace Street, Glasgow, Scotland G5 8NT",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC650349",
+   "firma": "DTC FUTURE INDUSTRIES LTD",
+   "adres": "70 West Regent Street, Glasgow, Scotland G2 2QZ",
+   "sic": "43210"
+  },
+  {
+   "ch": "SC637064",
+   "firma": "SUPREME INNOVATIVE SOLUTIONS LIMITED",
+   "adres": "24 Alness Crescent Glasgow, Alness Crescent, Glasgow, Scotland G52 1PJ",
+   "sic": "43310"
+  },
+  {
+   "ch": "11516883",
+   "firma": "HARMONYZ LTD",
+   "adres": "C/O Ecotax Suite 3, 435 Cheetham Hill Road, Manchester, England M8 0PF",
+   "sic": "43210"
+  },
+  {
+   "ch": "08062816",
+   "firma": "J WHITE ELECTRICAL SERVICES LIMITED",
+   "adres": "Bramble Cottage 203 Greyfield Road, High Littleton, Bristol BS39 6YB",
+   "sic": "43210"
+  },
+  {
+   "ch": "11364746",
+   "firma": "GREEN POWER ENGINEERING LTD",
+   "adres": "80 80 Silas Road, Yate, Bristol, England BS37 7ED",
+   "sic": "43210"
+  },
+  {
+   "ch": "11785993",
+   "firma": "BOUNTY ENERGY SOLUTIONS AND TECHNOLOGIES LTD",
+   "adres": "Henleaze House Harbury Road, Henleaze, Bristol BS9 4PN",
+   "sic": "43220"
+  },
+  {
+   "ch": "11968486",
+   "firma": "KMCMAHON ELECTRICAL LTD",
+   "adres": "54 Larkhill Lane, Liverpool, England L13 9BN",
+   "sic": "43210"
+  },
+  {
+   "ch": "12208185",
+   "firma": "BELYSE LTD",
+   "adres": "Precise Accountants Ltd Unit 6 Brooklands, Budshead Road, Plymouth, Devon, United Kingdom PL6 5XR",
+   "sic": "43210"
+  },
+  {
+   "ch": "12173274",
+   "firma": "ISLADORE LIMITED",
+   "adres": "64 Mill Lane, West Derby, Liverpool, United Kingdom L12 7JB",
+   "sic": "43210"
+  },
+  {
+   "ch": "12237287",
+   "firma": "SONIC PLUMBING AND ELECTRICAL LIMITED",
+   "adres": "120 Arkwright Street, Tyersal, Bradford, United Kingdom BD4 8JL",
+   "sic": "43220"
+  },
+  {
+   "ch": "11362320",
+   "firma": "DSM ELECTRICAL & PROPERTY SERVICES LIMITED",
+   "adres": "99 London Street, Reading, Berkshire, England RG1 4QA",
+   "sic": "43210"
+  },
+  {
+   "ch": "12029505",
+   "firma": "TONI ELECTRICS LTD",
+   "adres": "12029505 - COMPANIES HOUSE DEFAULT ADDRESS, Cardiff CF14 8LH",
+   "sic": "43210"
+  },
+  {
+   "ch": "12044880",
+   "firma": "JF ELECTRICS LTD",
+   "adres": "48 - 52 Penny Lane Mossley Hill, Liverpool, Merseyside, United Kingdom L18 1DG",
+   "sic": "43210"
+  },
+  {
+   "ch": "12050159",
+   "firma": "DEX-ELEC LTD",
+   "adres": "3 Pentre Bach, Gendros, Swansea, Wales SA5 8JQ",
+   "sic": "43210"
+  },
+  {
+   "ch": "12126626",
+   "firma": "BSB CONSTRUCTION AND DESIGN LTD",
+   "adres": "14 Hadrian Walk West, Reading, Berkshire, United Kingdom RG2 7TY",
+   "sic": "43220"
+  },
+  {
+   "ch": "11712768",
+   "firma": "RICHARDS SIMMONS HEATING LTD",
+   "adres": "76 Factory Street West, Atherton, Manchester, England M46 0EF",
+   "sic": "43220"
+  },
+  {
+   "ch": "SC515312",
+   "firma": "ENDISON VENTILATION LTD",
+   "adres": "31 Sighthill Avenue Sighthill Avenue, Edinburgh, Scotland EH11 4QT",
+   "sic": "43220"
+  },
+  {
+   "ch": "12686484",
+   "firma": "SPRINKSAFE LIMITED",
+   "adres": "349 Bury Old Road, Prestwich, Manchester, England M25 1PY",
+   "sic": "43220"
+  },
+  {
+   "ch": "SC555335",
+   "firma": "SJ CONTRACTS PLUMBING & HEATING LTD",
+   "adres": "Gallone & Co, 14 Newton Place, Glasgow, Scotland G3 7PY",
+   "sic": "43220"
+  },
+  {
+   "ch": "SC630638",
+   "firma": "SMOOTH FLOW PLUMBING LTD",
+   "adres": "111, Flat 2/2 Roystonhill, Glasgow, Scotland G21 2LE",
+   "sic": "43220"
+  },
+  {
+   "ch": "SC467932",
+   "firma": "AIRCON MAN LIMITED",
+   "adres": "13-15 Strathmore House, East Kilbride, Glasgow G74 1LF",
+   "sic": "43220"
+  },
+  {
+   "ch": "14042638",
+   "firma": "DANIEL PLUMBING SERVICE LTD",
+   "adres": "42 Brinklow Road, Birmingham, England B29 5XR",
+   "sic": "43220"
+  },
+  {
+   "ch": "13507180",
+   "firma": "GREENHILL NW LTD",
+   "adres": "10 Cheriton Road, Urmston, Manchester, England M41 8RL",
+   "sic": "43220"
+  },
+  {
+   "ch": "SC642756",
+   "firma": "KJM ENERGY LTD",
+   "adres": "2/1 82 Mitchell Street, Glasgow, Scotland G1 3NA",
+   "sic": "43220"
+  },
+  {
+   "ch": "SC640447",
+   "firma": "IMC PLUMBING LTD",
+   "adres": "148 Upper Craigour, Edinburgh, Midlothian, Scotland EH17 7SH",
+   "sic": "43220"
+  },
+  {
+   "ch": "08512117",
+   "firma": "DYNAMIC COOLING SOLUTIONS LIMITED",
+   "adres": "26 Briar Road, Leicester, Leicestershire LE5 2HA",
+   "sic": "43220"
+  },
+  {
+   "ch": "SC638337",
+   "firma": "KINETIC GAS SERVICES LTD",
+   "adres": "Unit 3 Morris Park, 37 Rosyth Road, Glasgow, Scotland G5 0YE",
+   "sic": "43220"
+  },
+  {
+   "ch": "04787228",
+   "firma": "HOSS UK LIMITED",
+   "adres": "8 The Westbury Centre Suite 3, Westbury Road, Newcastle, Staffordshire, England ST5 4LY",
+   "sic": "43220"
+  },
+  {
+   "ch": "12389436",
+   "firma": "KPA COOLAIR SERVICES LTD",
+   "adres": "5 Teme Road, Southampton, England SO16 9DG",
+   "sic": "43220"
+  },
+  {
+   "ch": "12363516",
+   "firma": "M&MF LIMITED",
+   "adres": "67 Hinchley Road, Manchester, England M9 7FG",
+   "sic": "43220"
+  },
+  {
+   "ch": "12606178",
+   "firma": "L M AIR CONDITIONING (BRISTOL) LTD",
+   "adres": "7 Regent Street, Kingswood, Bristol, England BS15 8JX",
+   "sic": "43220"
+  },
+  {
+   "ch": "13345966",
+   "firma": "HENDRE GAS SERVICES LTD",
+   "adres": "11 St David Drive, Killay, Swansea, Wales SA2 7EN",
+   "sic": "43220"
+  },
+  {
+   "ch": "12003021",
+   "firma": "PROJECT-SITE MANAGEMENT LTD",
+   "adres": "27 Edale Road Great Barr, Birmingham, West Midlands, England B42 2DL",
+   "sic": "43220"
+  },
+  {
+   "ch": "12109073",
+   "firma": "RK BATHROOM SOLUTIONS LTD",
+   "adres": "62 Blanchland Avenue, Wideopen, Newcastle Upon Tyne, England NE13 6JR",
+   "sic": "43220"
+  },
+  {
+   "ch": "05418020",
+   "firma": "HALESOWEN GAS SERVICES LIMITED",
+   "adres": "Ebenezer House, Ryecroft, Newcastle-Under-Lyme, Staffordshire, England ST5 2BE",
+   "sic": "43220"
+  },
+  {
+   "ch": "14771245",
+   "firma": "PLUMBTECH SOLUTIONS LTD",
+   "adres": "8 Metcalf Close, Kirkby, Liverpool, England L33 4HW",
+   "sic": "43220"
+  },
+  {
+   "ch": "13376439",
+   "firma": "AK ECO SOLUTIONS LTD",
+   "adres": "11 Dunholme Road, Leicester, England LE4 9BW",
+   "sic": "43220"
+  },
+  {
+   "ch": "12630136",
+   "firma": "PLUMBLOKE AND SONS LIMITED",
+   "adres": "211 Forest Road, Coalville, Leicestershire, United Kingdom LE67 3SP",
+   "sic": "43220"
+  },
+  {
+   "ch": "13196154",
+   "firma": "LEO PRENDI PLUMBING LTD",
+   "adres": "Electric Wharf, 1 Generator Hall, Coventry, United Kingdom CV1 4JL",
+   "sic": "43220"
+  },
+  {
+   "ch": "06802931",
+   "firma": "HELPLINK NORTH LIMITED",
+   "adres": "203 Manningham Lane, Bradford, West Yorkshire, England BD8 7HP",
+   "sic": "43220"
+  },
+  {
+   "ch": "12038328",
+   "firma": "STEVE HOSKING PLUMBING & HEATING LTD",
+   "adres": "17 Boulden Close, Plymouth, Devon, England PL7 2GL",
+   "sic": "43220"
+  },
+  {
+   "ch": "SC810460",
+   "firma": "BISMILLAHA CONSTRUCTIONS LTD",
+   "adres": "3/2 105 Allison Street, Glasgow, Scotland G42 8NE",
+   "sic": "43341"
+  },
+  {
+   "ch": "SC554890",
+   "firma": "DT PLASTERING SERVICES LTD",
+   "adres": "50 Captains Drive, Edinburgh, Scotland EH16 6QJ",
+   "sic": "43310"
+  },
+  {
+   "ch": "11641822",
+   "firma": "MD PLASTERING LTD",
+   "adres": "44 Edinburgh Road, Widnes, United Kingdom WA8 8BE",
+   "sic": "43310"
+  },
+  {
+   "ch": "10204643",
+   "firma": "ECO GREEN CONTRACTS LTD",
+   "adres": "41 Mere Road, Leicester, England LE5 3HS",
+   "sic": "43341"
+  },
+  {
+   "ch": "12090600",
+   "firma": "ALLARDYCE INTERIORS LTD",
+   "adres": "98 Calder Road, Leicester, England LE4 0RG",
+   "sic": "43310"
+  },
+  {
+   "ch": "12114819",
+   "firma": "CYT PLASTERING LIMITED",
+   "adres": "12114819 - COMPANIES HOUSE DEFAULT ADDRESS, Cardiff CF14 8LH",
+   "sic": "43310"
+  },
+  {
+   "ch": "07633338",
+   "firma": "ALLIED TRADESMEN LIMITED",
+   "adres": "13 The Drive, Plymouth, England PL3 5SU",
+   "sic": "43310"
+  },
+  {
+   "ch": "12837327",
+   "firma": "JKJPROPERTYDEVELOPMENTS LTD",
+   "adres": "11 Wenlock Drive, Liverpool, England L26 1XT",
+   "sic": "43310"
+  },
+  {
+   "ch": "13416702",
+   "firma": "RIM'TAS HANDYMAN LTD",
+   "adres": "11 Cherry Gardens, Liverpool, England L32 7SE",
+   "sic": "43310"
+  },
+  {
+   "ch": "05185550",
+   "firma": "M C CEILING & PARTITIONS LIMITED",
+   "adres": "15 Balmoral Road, Woodhouse, Sheffield S13 7QF",
+   "sic": "43310"
+  },
+  {
+   "ch": "08059008",
+   "firma": "PAINTING SPACE LIMITED",
+   "adres": "86 Shirehampton Road, Bristol BS9 2DR",
+   "sic": "43310"
+  },
+  {
+   "ch": "15757008",
+   "firma": "SRC BUILDERS LTD",
+   "adres": "157 Alderson Road, Birmingham, England B8 3DX",
+   "sic": "43310"
+  },
+  {
+   "ch": "13437135",
+   "firma": "J. BUCKINGHAM RENDERING, RENOVATIONS & PLASTERING SPECIALIST LTD",
+   "adres": "367b Church Road Frampton Cotterell, Bristol, United Kingdom BS36 2AQ",
+   "sic": "43310"
+  },
+  {
+   "ch": "14340602",
+   "firma": "MRH RENDERS LTD",
+   "adres": "23 Denise Drive, Harborne, Birmingham, West Midlands, United Kingdom B17 0BN",
+   "sic": "43310"
+  },
+  {
+   "ch": "12201324",
+   "firma": "BELLA KASA LIMITED",
+   "adres": "9 Mavish Close, Norwich, England NR5 9PJ",
+   "sic": "43310"
+  },
+  {
+   "ch": "10944530",
+   "firma": "WCGL LIMITED",
+   "adres": "161 Templeton Avenue, Llanishen, Cardiff, Wales CF14 5JL",
+   "sic": "43310"
+  },
+  {
+   "ch": "07864626",
+   "firma": "APPROVED PLASTERING SPECIALIST LTD",
+   "adres": "17 Brookside Brookside, Paulton, Bristol, England BS39 7NL",
+   "sic": "43310"
+  },
+  {
+   "ch": "10461127",
+   "firma": "SDW PLASTERING LIMITED",
+   "adres": "149 Spring Road, Southampton, United Kingdom SO19 2NU",
+   "sic": "43310"
+  },
+  {
+   "ch": "12589135",
+   "firma": "MAS DECORATORS LTD",
+   "adres": "45 Grasmere Avenue, Tilehurst, Reading, England RG30 6XU",
+   "sic": "43310"
+  },
+  {
+   "ch": "08061390",
+   "firma": "JCH INTERIORS LTD",
+   "adres": "5 Ferndene Drive, Sawley, Nottingham, Derbyshire, England NG10 3RR",
+   "sic": "43310"
+  },
+  {
+   "ch": "14822807",
+   "firma": "MMD PLASTERING & PAINT LTD",
+   "adres": "208 St. Lawrence Road, Sheffield, England S9 1WG",
+   "sic": "43310"
+  },
+  {
+   "ch": "06963470",
+   "firma": "SOUTHWEST SPRAYERS LTD",
+   "adres": "2 Kiel Place, Plymouth PL3 6DW",
+   "sic": "43341"
+  },
+  {
+   "ch": "01094165",
+   "firma": "COOPERS GLASS CO. LIMITED",
+   "adres": "Unit 2 Freehold Street, Leicester, Leicestershire LE1 2LX",
+   "sic": "43341"
+  },
+  {
+   "ch": "SC509405",
+   "firma": "H.M. DECORATORS LIMITED",
+   "adres": "Pavilion 2 3 Dava Street, Glasgow, United Kingdom G51 2JA",
+   "sic": "43341"
+  },
+  {
+   "ch": "11134142",
+   "firma": "GROVEMARK CARS LIMITED",
+   "adres": "Brulimar House, Jubilee Road, Middleton, Manchester, United Kingdom M24 2LX",
+   "sic": "43341"
+  },
+  {
+   "ch": "12560278",
+   "firma": "CHESHIRE COLOURS LTD",
+   "adres": "Suite 4102 Charlotte House Queens Dock Business Centre, Norfolk Street, Liverpool, Merseyside L1 0BG",
+   "sic": "43341"
+  },
+  {
+   "ch": "SC632016",
+   "firma": "MINTED DECORATIVE & INDUSTRIAL COATINGS LTD",
+   "adres": "17 Duthil Street, West Drumoyne, Glasgow, Lanarkshire, Scotland G51 4GX",
+   "sic": "43341"
+  },
+  {
+   "ch": "12358125",
+   "firma": "GOLDSTAR HOME SERVICES LIMITED",
+   "adres": "14a 14a Infirmary Street, Leeds, England LS1 2JP",
+   "sic": "43341"
+  },
+  {
+   "ch": "12257742",
+   "firma": "BRYDON PFP LTD",
+   "adres": "110 Bodmin Close, Battlehill, Newcastle, Tyne And Wear, England NE28 9SH",
+   "sic": "43341"
+  },
+  {
+   "ch": "12214560",
+   "firma": "VIGNESHKUMAR NATRAYAN LTD",
+   "adres": "12214560: COMPANIES HOUSE DEFAULT ADDRESS, Cardiff CF14 8LH",
+   "sic": "43341"
+  },
+  {
+   "ch": "12089970",
+   "firma": "AMS SPRAY PAINTING AND DECORATING LTD.",
+   "adres": "15 Brynmor Road Brynymor Road, Swansea, Wales SA1 4JQ",
+   "sic": "43341"
+  },
+  {
+   "ch": "12082597",
+   "firma": "SA BUILDING U.K LTD",
+   "adres": "14 Pilkington Close, Bristol, United Kingdom BS34 8JU",
+   "sic": "43341"
+  },
+  {
+   "ch": "12073375",
+   "firma": "CHATFIELD CONSULTING LIMITED",
+   "adres": "Flat 4 27 Portland Road, Birmingham, England B16 9HS",
+   "sic": "43341"
+  },
+  {
+   "ch": "11371207",
+   "firma": "BROWN'S PROFESSIONAL DECORATORS AND MAINTENANCE LIMITED",
+   "adres": "82 Welbeck Road Long Eaton, Nottingham, England NG10 4GR",
+   "sic": "43341"
+  },
+  {
+   "ch": "05472900",
+   "firma": "BRITANNIA DECOR LTD",
+   "adres": "8 Melbourne Street, Coalville, Leicestershire LE67 3QT",
+   "sic": "43341"
+  },
+  {
+   "ch": "15258229",
+   "firma": "NG DECORATORS LTD",
+   "adres": "6 Peacock Road, Thornbury, Bristol, England BS35 1FF",
+   "sic": "43341"
+  },
+  {
+   "ch": "12069726",
+   "firma": "NUNUCA PAINTING & DECORATING LTD",
+   "adres": "8 North Roundhay, Birmingham, West Midlands, United Kingdom B33 9PB",
+   "sic": "43341"
+  },
+  {
+   "ch": "SC726060",
+   "firma": "MARVEL DECORATORS LTD",
+   "adres": "14 Carmyle Avenue, Glasgow, Scotland G32 8HJ",
+   "sic": "43341"
+  },
+  {
+   "ch": "15722894",
+   "firma": "ALL ASPECT COATINGS LIMITED",
+   "adres": "11 Nutsea Road, Nursling, Southampton, England SO16 0BS",
+   "sic": "43341"
+  },
+  {
+   "ch": "14429516",
+   "firma": "WORKSHOP DECORATION LTD",
+   "adres": "Kingham Chambers, 5 Nelson Street, Liverpool, England L1 5DW",
+   "sic": "43341"
+  },
+  {
+   "ch": "10748202",
+   "firma": "LANES DECORATING LIMITED",
+   "adres": "122 Leeming Lane North, Mansfield Woodhouse, Mansfield, Nottinghamshire, England NG19 9ET",
+   "sic": "43341"
+  },
+  {
+   "ch": "13397749",
+   "firma": "G BODEN PAINTING & DECORATING LTD",
+   "adres": "235 Altway, Liverpool, England L10 6LE",
+   "sic": "43341"
+  },
+  {
+   "ch": "SC477326",
+   "firma": "M B DECORATORS LTD",
+   "adres": "22 Backbrae Street Kilsyth, Glasgow, Lanarkshire G65 0NH",
+   "sic": "43341"
+  },
+  {
+   "ch": "13543721",
+   "firma": "TIAGO MAINTENANCE LIMITED",
+   "adres": "31 Acre Road, Leeds, England LS10 4EL",
+   "sic": "43341"
+  },
+  {
+   "ch": "04843591",
+   "firma": "CROWN WINDOWS (LEEDS) LIMITED",
+   "adres": "White Gables, Westfield Road, Rothwell, Leeds, West Yorkshire LS26 0SJ",
+   "sic": "43341"
+  },
+  {
+   "ch": "08745792",
+   "firma": "HOLMLEIGH DECORATORS LIMITED",
+   "adres": "152 Bristol Road, Gloucester GL1 5SR",
+   "sic": "43341"
+  },
+  {
+   "ch": "SC542809",
+   "firma": "A RATED ROOFS LTD",
+   "adres": "65 Miller Drive Bishopbriggs, Glasgow, United Kingdom G64 1FB",
+   "sic": "43910"
+  },
+  {
+   "ch": "08355302",
+   "firma": "RAIN-SCAPE LTD",
+   "adres": "18 Vale View, Charvil, Reading, England RG10 9SJ",
+   "sic": "43910"
+  },
+  {
+   "ch": "SC655211",
+   "firma": "ROOFTOPS 2 MONO BLOCK LIMITED",
+   "adres": "167 Boreland Drive, Glasgow, Scotland G13 3TP",
+   "sic": "43910"
+  },
+  {
+   "ch": "SC631009",
+   "firma": "COMPLETE ROOFING SOLUTIONS LTD",
+   "adres": "11 Bond Court, Glasgow, Lanarkshire, United Kingdom G43 1AD",
+   "sic": "43910"
+  },
+  {
+   "ch": "12069139",
+   "firma": "KENNY ROOFING SOLUTIONS LIMITED",
+   "adres": "Fosters Accountants, Black Horse Chambers 231 Elliott Street, Tyldesley, Manchester, United Kingdom M29 8DG",
+   "sic": "43910"
+  },
+  {
+   "ch": "15732010",
+   "firma": "FIRST CHOICE ROOFING JOINERS LTD",
+   "adres": "12 Calcot Walk, Manchester, England M23 1HY",
+   "sic": "43910"
+  },
+  {
+   "ch": "07662314",
+   "firma": "ADVANCED CLADDING SOLUTIONS LTD",
+   "adres": "1 Centenary Close, Lingwood, Norwich, England NR13 4DL",
+   "sic": "43910"
+  },
+  {
+   "ch": "08675997",
+   "firma": "HEADS APART LTD",
+   "adres": "Henleaze House 13 Harbury Road, Henleaze, Bristol BS9 4PN",
+   "sic": "43910"
+  },
+  {
+   "ch": "15733385",
+   "firma": "NUTSFORD VALE ROOFING LTD",
+   "adres": "71 Haworth Road, Manchester, England M18 7EN",
+   "sic": "43910"
+  },
+  {
+   "ch": "03238882",
+   "firma": "JTC ROOFING CONTRACTORS LIMITED",
+   "adres": "10 Milford Close, Narborough, Leicester LE19 3FG",
+   "sic": "43910"
+  },
+  {
+   "ch": "14859194",
+   "firma": "SSS SCAFFOLDING AND ROOFING LTD",
+   "adres": "109 Coleman Road, Leicester, England LE5 4LE",
+   "sic": "43910"
+  },
+  {
+   "ch": "SC287454",
+   "firma": "HIGHLANDS INDUSTRIAL ROOFING LIMITED",
+   "adres": "2 Kincardine Place, Bishopbriggs, Glasgow G64 1NT",
+   "sic": "43910"
+  },
+  {
+   "ch": "14819132",
+   "firma": "SOLARFIT LTD",
+   "adres": "41 Swinston Hill Road, Dinnington, Sheffield, England S25 2RX",
+   "sic": "43910"
+  },
+  {
+   "ch": "07646115",
+   "firma": "HY-CEILINGS LIMITED",
+   "adres": "11 Portland Road, Birmingham, United Kingdom B16 9HN",
+   "sic": "43910"
+  },
+  {
+   "ch": "15722075",
+   "firma": "ALD FLAT ROOFING LIMITED",
+   "adres": "9 Calverton Business Park Hoyle Road, Calverton, Nottingham, Nottinghamshire, England NG14 6QL",
+   "sic": "43910"
+  },
+  {
+   "ch": "08837803",
+   "firma": "SDH ADVANCED DEVELOPMENTS LTD",
+   "adres": "11 Portland Road, Birmingham, West Midlands, United Kingdom B16 9HN",
+   "sic": "43910"
+  },
+  {
+   "ch": "SC591182",
+   "firma": "DMHOMESOLUTIONS LTD",
+   "adres": "SC591182: COMPANIES HOUSE DEFAULT ADDRESS, Edinburgh EH7 9HR",
+   "sic": "43910"
+  },
+  {
+   "ch": "12199984",
+   "firma": "E J CLADDING LTD",
+   "adres": "300 St Mary Road Garston, Liverpool, Merseyside, United Kingdom L19 0NQ",
+   "sic": "43910"
+  },
+  {
+   "ch": "07339946",
+   "firma": "APPROVED ROOFING & BUILDING LTD",
+   "adres": "The Offices, 161 Manchester Road, Accrington, England BB5 2NY",
+   "sic": "43910"
+  },
+  {
+   "ch": "04219374",
+   "firma": "PREMIER FRAMES (LEICESTER) LIMITED",
+   "adres": "4-6 Ireton Avenue, Leicester, Leicestershire, England LE4 9EU",
+   "sic": "43910"
+  },
+  {
+   "ch": "04224208",
+   "firma": "P.A.J. INDUSTRIAL ROOFING LTD.",
+   "adres": "60 Mynydd Garnllwyd Road, Morriston, Swansea SA6 7NZ",
+   "sic": "43910"
+  },
+  {
+   "ch": "13352298",
+   "firma": "COUNTY ROOFING SERVICES LTD",
+   "adres": "Cambrian Works Low Road, Hunslet, Leeds, England LS10 1RH",
+   "sic": "43910"
+  },
+  {
+   "ch": "10867532",
+   "firma": "SMITH IRONSIDE LTD",
+   "adres": "10867532: COMPANIES HOUSE DEFAULT ADDRESS, Cardiff CF14 8LH",
+   "sic": "43910"
+  },
+  {
+   "ch": "14143594",
+   "firma": "SUMMIT ROOFING SW LTD",
+   "adres": "74 Tulip Road, Emersons Green, Bristol, England BS16 7NG",
+   "sic": "43910"
+  },
+  {
+   "ch": "15730651",
+   "firma": "PLASTIC PLUS LTD",
+   "adres": "Station Works, Unit C2, Bury Road, Manchester, England M26 2UA",
+   "sic": "43910"
+  },
+  {
+   "ch": "14911218",
+   "firma": "EARLEY ROOFING LTD",
+   "adres": "1 Green Road, Reading, England RG6 7BS",
+   "sic": "43910"
+  }
+ ]
+}
