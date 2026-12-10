@@ -129,6 +129,18 @@ export function registerOutreach(app: Express) {
     recordOutreach(to, String(b.subject).slice(0, 150), String(b.text).slice(0, 4000));
     res.json({ ok: true });
   });
+  // Codzienny raport do właściciela (decyzja 10.12). Adres podaje wywołujący; w repo tylko jego SHA-256. Nie liczy się do limitów ofert.
+  app.post("/api/outreach/report", async (req, res) => {
+    if (!gate(req, res)) return;
+    const b: any = req.body || {};
+    const to = String(b.to || "").trim().toLowerCase();
+    const subject = String(b.subject || "").trim().slice(0, 150);
+    const text = String(b.text || "").trim().slice(0, 20000);
+    if (crypto.createHash("sha256").update(to).digest("hex") !== "691d2aef089beac3eab4623b16a3133941275092735f369172feec1fb70e9f53") return res.status(422).json({ ok: false, reason: "bad_recipient" });
+    if (subject.length < 3 || /[\r\n]/.test(subject) || text.length < 10) return res.status(422).json({ ok: false, reason: "bad_content" });
+    const out = officeConfigured() ? await sendAsOffice({ to, subject, text }) : await sendMail({ to, subject, text });
+    res.status(out.ok ? 200 : 502).json(out.ok ? { ok: true } : { ok: false, error: (out as any).error });
+  });
   app.get("/api/outreach/status", (req, res) => {
     if (!gate(req, res)) return;
     if (day !== today()) { day = today(); countToday = 0; }
