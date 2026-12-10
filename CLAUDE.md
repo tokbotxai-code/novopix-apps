@@ -21,6 +21,7 @@ Repo: skaner, panel (agency), FridgeBite, PantryPal. Kontakt wszędzie contact@n
 ## Strategia sprzedaży (decyzja właściciela 9.12)
 - Nie konkurujemy ceną z „tanim AI”. Sprzedajemy: (1) **darmową stronę** z promocji (płaci tylko hosting, nigdy cena hostingu) jako wejście, (2) **stałą opiekę od £29.99/mies.** (kopie, aktualizacje, monitoring, człowiek, do którego można napisać), (3) specjalizację w **branżach z poradników** (`novopix.uk/websites-for/`: elektrycy, hydraulicy, dekarze itd.).
 - Mail do firmy: wada z `findings` z liczbą → „we fix it and look after the site so you don't have to” → darmowa strona albo opieka od £29.99/mies. → „reply YES”. Bez ścigania się ceną budowy. Najpierw firmy z branż, dla których mamy poradnik (link do poradnika tej branży z UTM).
+- **Zrzut w mailu (od 10.12):** `SHOT_DIR=<dir> node tools/site-measure.cjs <url>` zwraca `shot` (telefon z ich stroną + wada na czerwonym pasku). Plik kopiujesz do `novopix-site/s/`, push, czekasz aż `https://novopix.uk/s/<id>.jpg` zwraca 200, dopiero wtedy wysyłasz mail z linijką „Here is your home page on a phone, with the issue marked: <link>”. Połowa maili z obrazkiem, połowa bez; po tygodniu porównaj odpowiedzi.
 - Posty NovoPix: co najmniej 2 w tygodniu o opiece lub darmowej stronie, haczyk z liczbą.
 
 ## Ceny i słownictwo (decyzja właściciela 4.12)

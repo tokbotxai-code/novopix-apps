@@ -35,6 +35,7 @@ async function measure(url, browser) {
     };
   }, INFORMATIVE.source);
   const https = pg.url().startsWith('https://');
+  const raw = process.env.SHOT_DIR ? await pg.screenshot({ type: 'png' }).catch(() => null) : null;
   await ctx.close();
   const findings = [];
   if (d.scrollWidth > d.innerWidth + 5) findings.push({ strong: true, text: `The page is ${d.scrollWidth}px wide on a 390px phone, so visitors have to scroll sideways.` });
@@ -49,7 +50,29 @@ async function measure(url, browser) {
   if (!d.telLink) findings.push({ strong: false, text: 'There is no tap-to-call phone link on the phone view.' });
   if (!d.forms && !d.mailto) findings.push({ strong: false, text: 'There is no contact form or e-mail link on the home page.' });
   const strong = findings.filter((f) => f.strong).length;
-  return { url, status, https, ...d, insecureCount: insecure.length, failed: failed.slice(0, 4), findings, strongCount: strong, qualifies: strong >= 1 && findings.length >= 2 };
+  const out = { url, status, https, ...d, insecureCount: insecure.length, failed: failed.slice(0, 4), findings, strongCount: strong, qualifies: strong >= 1 && findings.length >= 2 };
+  if (raw && findings.length) out.shot = await annotate(browser, raw, url, (findings.find((f) => f.strong) || findings[0]).text);
+  return out;
+}
+
+// Annotated phone screenshot for outreach (SHOT_DIR=<dir>): the real page as a visitor sees it + the one finding we will mention.
+async function annotate(browser, raw, url, finding) {
+  const fs = require('fs'), path = require('path'), crypto = require('crypto');
+  const id = crypto.createHash('sha256').update(url + '|' + Date.now()).digest('hex').slice(0, 16);
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  const html = `<html><body style="margin:0;width:600px;background:#0c0a28;font:16px/1.35 system-ui,sans-serif;color:#fff">
+<div style="padding:22px 24px 12px;font-weight:800;font-size:22px">Your home page on a phone: ${esc(host)}</div>
+<div style="display:flex;justify-content:center;padding:6px 0 0"><div style="width:390px;border:10px solid #000;border-radius:34px;overflow:hidden;box-shadow:0 0 0 3px #ff3b5c"><img src="data:image/png;base64,${raw.toString('base64')}" style="display:block;width:390px;height:auto"></div></div>
+<div style="margin:18px 24px 0;padding:14px 16px;background:#ff3b5c;border-radius:14px;font-weight:700;font-size:18px">⚠ ${esc(finding)}</div>
+<div style="padding:14px 24px 22px;color:#c9c4ee;font-size:14px">Measured by NovoPix on ${new Date().toISOString().slice(0, 10)} · novopix.uk</div></body></html>`;
+  const pg = await browser.newPage({ viewport: { width: 600, height: 800 } });
+  await pg.setContent(html, { waitUntil: 'load' });
+  fs.mkdirSync(process.env.SHOT_DIR, { recursive: true });
+  const file = path.join(process.env.SHOT_DIR, id + '.jpg');
+  await pg.screenshot({ path: file, type: 'jpeg', quality: 78, fullPage: true });
+  await pg.close();
+  return file;
 }
 
 async function selftest() {
