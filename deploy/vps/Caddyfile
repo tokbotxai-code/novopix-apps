@@ -57,17 +57,9 @@ pantrypal.novopix.uk {
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		defer
 	}
-	# tymczasowy podgląd pepsafe.info przed zmianą DNS (do usunięcia po przeniesieniu)
-	handle_path /_pepsafe/* {
-		root * /srv/pepsafe
-		try_files {path} {path}.html {path}/index.html
-		file_server
-	}
-	handle {
-		root * /srv/pantrypal
-		try_files {path} /index.html
-		file_server
-	}
+	root * /srv/pantrypal
+	try_files {path} /index.html
+	file_server
 }
 
 
