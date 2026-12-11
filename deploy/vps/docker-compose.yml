@@ -69,6 +69,7 @@ services:
       - ../../pantrypal-site:/srv/pantrypal:ro
       - ../../novojet-site:/srv/novojet:ro
       - ../../novobot-site:/srv/novobot:ro
+      - /opt/pepsafe-site/src:/srv/pepsafe:ro
     depends_on: [scanner, panel, fridgebite]
 
 networks:

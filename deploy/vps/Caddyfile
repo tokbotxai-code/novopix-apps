@@ -57,9 +57,17 @@ pantrypal.novopix.uk {
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		defer
 	}
-	root * /srv/pantrypal
-	try_files {path} /index.html
-	file_server
+	# tymczasowy podgląd pepsafe.info przed zmianą DNS (do usunięcia po przeniesieniu)
+	handle_path /_pepsafe/* {
+		root * /srv/pepsafe
+		try_files {path} {path}.html {path}/index.html
+		file_server
+	}
+	handle {
+		root * /srv/pantrypal
+		try_files {path} /index.html
+		file_server
+	}
 }
 
 
@@ -100,4 +108,23 @@ novobot.novopix.uk {
 	}
 	root * /srv/novobot
 	file_server
+}
+
+# pepsafe.info z własnego serwera (pliki z repo pepsafe, odświeżane przez pepsafe-update.sh co 5 min)
+www.pepsafe.info {
+	redir https://pepsafe.info{uri} permanent
+}
+
+pepsafe.info {
+	encode gzip
+	import security_headers
+	root * /srv/pepsafe
+	@hidden path /.git* /.github*
+	respond @hidden 404
+	try_files {path} {path}.html {path}/index.html
+	file_server
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
 }
