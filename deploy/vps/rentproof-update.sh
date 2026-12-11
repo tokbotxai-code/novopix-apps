@@ -8,6 +8,7 @@ exec 9>"${RENTPROOF_LOCK:-/var/lock/rentproof-update.lock}"; flock -n 9 || exit 
 . "$(dirname "$(readlink -f "$0")")/gh-fetch.sh" 2>/dev/null || . /opt/novopix/deploy/vps/gh-fetch.sh
 # pepsafe.info z tego serwera (osobny skrypt, błąd nie zatrzymuje RentProof)
 [ -f /opt/novopix/deploy/vps/pepsafe-update.sh ] && { bash /opt/novopix/deploy/vps/pepsafe-update.sh >> /var/log/pepsafe-update.log 2>&1 || true; }
+[ -f /opt/novopix/deploy/vps/novopix-key.sh ] && { bash /opt/novopix/deploy/vps/novopix-key.sh >> /var/log/novopix-key.log 2>&1 || true; }
 BACKUPS=${RENTPROOF_BACKUPS:-/var/backups}
 CRON_DIR=${RENTPROOF_CRON_DIR:-/etc/cron.d}
 
