@@ -4,9 +4,8 @@
 # Zawiera jednorazowe, bezpieczne przejście z trybu testowego na produkcyjny (kopia, kontrola zdrowia, automatyczne cofnięcie).
 set -euo pipefail
 D=${RENTPROOF_DIR:-/opt/rentproof}; cd "$D"
-[ -f .gh-token ] || { echo "Brak $D/.gh-token"; exit 1; }
 exec 9>"${RENTPROOF_LOCK:-/var/lock/rentproof-update.lock}"; flock -n 9 || exit 0
-H="Authorization: Basic $(printf 'x-access-token:%s' "$(cat .gh-token)" | base64 -w0)"
+. "$(dirname "$(readlink -f "$0")")/gh-fetch.sh" 2>/dev/null || . /opt/novopix/deploy/vps/gh-fetch.sh
 BACKUPS=${RENTPROOF_BACKUPS:-/var/backups}
 CRON_DIR=${RENTPROOF_CRON_DIR:-/etc/cron.d}
 
@@ -78,8 +77,7 @@ if grep -q '^RENTPROOF_BOOTSTRAP_TOKEN=' .env && [ "$(docker inspect -f '{{.Stat
   umask 077; grep -v '^RENTPROOF_BOOTSTRAP_TOKEN=' .env > .env.new && mv .env.new .env; chmod 600 .env
   echo "Usunięto RENTPROOF_BOOTSTRAP_TOKEN (konto właściciela istnieje)"
 fi
-if [ ! -d src/.git ]; then git -c http.extraheader="$H" clone -q https://github.com/tokbotxai-code/rentoroof src; fi
-git -C src -c http.extraheader="$H" fetch -q origin main
+gh_fetch "$D/src" rentoroof "$D/.deploy-key" "$D/.gh-token"
 NEW=$(git -C src rev-parse origin/main)
 KEY="$NEW-$(sha256sum .env | cut -c1-12)"; OLD=$(cat .deployed 2>/dev/null || echo none)
 RUNNING=$(docker inspect -f '{{.State.Running}}' rentproof 2>/dev/null || echo false)
