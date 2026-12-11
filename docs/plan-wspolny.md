@@ -26,6 +26,8 @@ Plan 16–22.12: wtorek 8.12, ta sama liczba postów co dziś.
 
 9. Lektor (`vo`) i napisy na filmie podlegają tym samym regułom co opis (np. brak „tell/ask your doctor”). Po zmianie tekstu: `node tiktok/make.js`, push mp4 do repo PepSafe, nowy URL w Metricool.
 
+10. **Zmiana zasad PepSafe/Night (decyzja właściciela 11.12, od wtorkowej paczki 16.12):** karta PepSafe = DWA posty w jednym kroku (FB POST 11:30/17:30/22:30 i IG POST 14:30/20:30/21:30); rolki o lekach bez TikToka, TikTok tylko ciekawostki bez nazw leków (max 2/dzień); Night: 3 sloty dziennie (TikTok+YouTube i osobny IG REEL); paczka PepSafe jest skończona dopiero, gdy `python3 tools/plan-check.py` na cały nowy tydzień zwraca kod 0 (wpisz „plan-check: kod 0” w raporcie). Przed startem paczki: `git fetch origin main` i fast-forward we wszystkich repo.
+
 ## Podział
 - **Sesja główna 2:** poprawia i uzupełnia posty według listy, wpisuje wynik do tabeli niżej.
 - **Sesja główna:** czyta w `getScheduledPosts` te same dni tą samą listą i potwierdza lub zgłasza.
