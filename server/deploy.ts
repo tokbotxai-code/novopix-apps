@@ -14,6 +14,7 @@ const DIR = path.join(process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) 
 const TARGETS: Record<string, { repo: string; ref: string }> = {
   "novopix-apps": { repo: "tokbotxai-code/novopix-apps", ref: "refs/heads/main" },
   "night-media": { repo: "tokbotxai-code/Night", ref: "refs/heads/media" },
+  "novopix-media": { repo: "tokbotxai-code/novopix-apps", ref: "refs/heads/main" },
   rentoroof: { repo: "tokbotxai-code/rentoroof", ref: "refs/heads/main" },
   kamilka: { repo: "tokbotxai-code/kamilka", ref: "refs/heads/main" },
 };
@@ -70,6 +71,14 @@ export function registerDeploy(app: Express) {
     fs.renameSync(dest + ".part", dest);
     fs.writeFileSync(path.join(DIR, String(req.params.target), "LATEST"), JSON.stringify({ name, sha: claims.sha, at: new Date().toISOString() }));
     res.json({ ok: true, bytes: body.length, sha: claims.sha });
+  });
+  // Obrazy i filmy postów NovoPix (tiktok/, instagram/, linkedin/ z repo) do Metricool
+  app.get(/^\/media\/novopix\/((?:tiktok|instagram|linkedin)\/[A-Za-z0-9._\/-]+)$/, (req: Request, res: Response) => {
+    const rel = String((req.params as any)[0]);
+    if (rel.includes("..")) return res.sendStatus(404);
+    const f = path.join(DIR, "novopix-media", rel);
+    if (!fs.existsSync(f)) return res.sendStatus(404);
+    res.sendFile(f);
   });
   // Filmy Night do Metricool (publiczny adres tylko do pobrania przy planowaniu)
   app.get("/media/night/:id/final.mp4", (req: Request, res: Response) => {

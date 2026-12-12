@@ -15,9 +15,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
       - name: Paczka (bez materiałów do social mediów)
         run: git archive --format=tar.gz -o /tmp/app.tar.gz HEAD -- . ':(exclude)tiktok' ':(exclude)instagram' ':(exclude)linkedin' && ls -l /tmp/app.tar.gz
       - name: Wysyłka na VPS
         run: |
           T=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=novopix-deploy" | jq -r .value)
           curl -sf --retry 3 -X POST -H "Authorization: Bearer $T" -H "Content-Type: application/octet-stream" --data-binary @/tmp/app.tar.gz "https://panel.novopix.uk/api/deploy/novopix-apps?name=app.tar.gz"
+      - name: Media postów (zmienione pliki z tiktok/ instagram/ linkedin/)
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then L=$(git ls-files tiktok instagram linkedin); else L=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- tiktok instagram linkedin); fi
+          for f in $L; do
+            case "$f" in *.png|*.jpg|*.jpeg|*.webp|*.mp4|*.gif) ;; *) continue;; esac
+            T=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=novopix-deploy" | jq -r .value)
+            curl -sf --retry 3 -o /dev/null -X POST -H "Authorization: Bearer $T" -H "Content-Type: application/octet-stream" --data-binary @"$f" "https://panel.novopix.uk/api/deploy/novopix-media?name=$f" && echo "ok $f"
+          done
