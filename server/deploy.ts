@@ -14,6 +14,8 @@ const DIR = path.join(process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) 
 const TARGETS: Record<string, { repo: string; ref: string }> = {
   "novopix-apps": { repo: "tokbotxai-code/novopix-apps", ref: "refs/heads/main" },
   "night-media": { repo: "tokbotxai-code/Night", ref: "refs/heads/media" },
+  rentoroof: { repo: "tokbotxai-code/rentoroof", ref: "refs/heads/main" },
+  kamilka: { repo: "tokbotxai-code/kamilka", ref: "refs/heads/main" },
 };
 
 let jwks: { at: number; keys: any[] } = { at: 0, keys: [] };

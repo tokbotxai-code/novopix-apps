@@ -23,7 +23,18 @@ gh_fetch() {
   elif [ "${GH_PUBLIC:-}" = 1 ]; then
     [ -d "$SRC/.git" ] || git clone -q $DEP "https://github.com/tokbotxai-code/$REPO" "$SRC"
     git -C "$SRC" fetch -q $DEP origin main
+  elif B=$(gh_bundle "$REPO"); then
+    # Repo prywatne bez klucza i tokenu: git bundle wysłany przez GitHub Actions do panelu (deploy-vps.yml w repo)
+    [ -d "$SRC/.git" ] || { git init -q "$SRC"; git -C "$SRC" remote add origin "https://github.com/tokbotxai-code/$REPO"; }
+    git -C "$SRC" fetch -q "$B" "main:refs/remotes/origin/main"
+    [ -n "$(git -C "$SRC" rev-parse -q --verify HEAD)" ] || git -C "$SRC" reset -q --hard origin/main
   else
     echo "Brak dostępu do $REPO: dodaj klucz $PUBDIR/deploy-$REPO.pub jako deploy key"; return 1
   fi
+}
+
+# Ścieżka do ostatniego bundla repo w wolumenie panelu (panel-data/deploy/<repo>/repo.bundle)
+gh_bundle() {
+  local V F; V=$(docker volume ls -q 2>/dev/null | grep -E '(^|_)panel-data$' | head -1); [ -n "$V" ] || return 1
+  F="$(docker volume inspect -f '{{.Mountpoint}}' "$V")/deploy/$1/repo.bundle"; [ -s "$F" ] && git bundle list-heads "$F" 2>/dev/null | grep -q refs/heads/main && echo "$F"
 }
