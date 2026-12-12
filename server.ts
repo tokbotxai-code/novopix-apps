@@ -1,3 +1,4 @@
+import { registerDeploy } from "./server/deploy";
 import express from "express";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
@@ -799,6 +800,7 @@ function requireInternal(req: any, res: any, next: any) {
 
 if (APP_MODE === "agency") {
   registerOutreach(app);
+  registerDeploy(app);
   registerChat(app);
   registerTranscribe(app);
   registerOneThing(app);
